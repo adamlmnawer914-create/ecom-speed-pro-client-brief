@@ -97,20 +97,24 @@ function LoginView({ onSuccess, onBackHome }) {
   }
 
   return (
-    <div className="explainer-grid flex min-h-screen items-center justify-center bg-[#F2FBF7] px-4 py-12">
+    <div className="explainer-grid flex min-h-screen items-center justify-center bg-[#F6F9FC] px-4 py-12">
       <motion.div
         initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-md overflow-hidden rounded-[28px] border border-emerald-200/80 bg-white shadow-[0_24px_60px_-22px_rgba(6,78,59,0.28)]"
+        className="w-full max-w-md overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_24px_60px_-22px_rgba(15,23,42,0.18)]"
       >
-        <div className="h-2 w-full bg-gradient-to-l from-[#064E3B] via-[#059669] to-[#6EE7B7]" />
+        <div className="h-2 w-full bg-gradient-to-l from-[#2563EB] via-[#DC2626] to-[#059669]" />
         <div className="p-7 sm:p-8">
           <div className="mb-6 flex flex-col items-center text-center">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#064E3B] text-[#6EE7B7] shadow-md">
-              <ShieldCheck className="h-7 w-7" />
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0F172A] shadow-md">
+              <svg viewBox="0 0 28 28" className="h-7 w-7" fill="none" aria-hidden="true">
+                <rect x="4" y="5" width="9" height="5" rx="2.5" fill="#EF4444" />
+                <rect x="4" y="12" width="16" height="5" rx="2.5" fill="#3B82F6" />
+                <rect x="4" y="19" width="20" height="5" rx="2.5" fill="#10B981" />
+              </svg>
             </div>
-            <h1 className="text-xl font-black text-[#064E3B]">
+            <h1 className="text-xl font-black text-[#0F172A]">
               لوحة تحكم الإدارة
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
@@ -120,11 +124,11 @@ function LoginView({ onSuccess, onBackHome }) {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-extrabold text-[#064E3B]">
+              <label className="mb-1.5 block text-xs font-extrabold text-[#0F172A]">
                 كلمة مرور الإدارة
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-emerald-700/60" />
+                <Lock className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-[#2563EB]/70" />
                 <input
                   type="password"
                   value={password}
@@ -137,7 +141,7 @@ function LoginView({ onSuccess, onBackHome }) {
             </div>
 
             {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-700">
+              <div className="rounded-xl border border-[#DC2626]/25 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-bold text-[#DC2626]">
                 {error}
               </div>
             )}
@@ -145,7 +149,7 @@ function LoginView({ onSuccess, onBackHome }) {
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#064E3B] px-5 py-3.5 text-sm font-black text-white shadow-sm transition hover:bg-[#059669] disabled:opacity-70"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#0F172A] px-5 py-3.5 text-sm font-black text-white shadow-sm transition hover:bg-[#2563EB] disabled:opacity-70"
             >
               {loading ? (
                 <>
@@ -164,7 +168,7 @@ function LoginView({ onSuccess, onBackHome }) {
           <button
             type="button"
             onClick={onBackHome}
-            className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 text-xs font-bold text-slate-500 transition hover:text-[#064E3B]"
+            className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 text-xs font-bold text-slate-500 transition hover:text-[#2563EB]"
           >
             <ArrowRight className="h-3.5 w-3.5" />
             <span>العودة إلى نموذج استقبال الطلبات</span>
@@ -178,8 +182,8 @@ function LoginView({ onSuccess, onBackHome }) {
 function DetailRow({ label, value, mono = false }) {
   if (!value) return null
   return (
-    <div className="rounded-xl border border-emerald-100/80 bg-[#F8FDFB] px-3.5 py-2.5">
-      <div className="text-[11px] font-bold text-emerald-800/70">{label}</div>
+    <div className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] px-3.5 py-2.5">
+      <div className="text-[11px] font-bold text-slate-500">{label}</div>
       <div
         className={`mt-0.5 whitespace-pre-wrap text-sm font-semibold text-[#0F172A] ${
           mono ? 'font-mono text-xs' : ''
@@ -301,19 +305,19 @@ function OrderDetailView({ orderId, onBack, onUpdated }) {
   return (
     <div className="space-y-6">
       {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-3.5 py-2 text-xs font-extrabold text-[#064E3B] transition hover:bg-emerald-100"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#2563EB]/25 bg-[#EFF6FF] px-3.5 py-2 text-xs font-extrabold text-[#2563EB] transition hover:bg-blue-100"
           >
             <ArrowRight className="h-4 w-4" />
             <span>قائمة الطلبات</span>
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-base font-black text-[#064E3B]" dir="ltr">
+              <span className="font-mono text-base font-black text-[#0F172A]" dir="ltr">
                 {order.order_code}
               </span>
               <StatusBadge status={order.status} />
@@ -340,8 +344,10 @@ function OrderDetailView({ orderId, onBack, onUpdated }) {
         {/* Main Details Column */}
         <div className="space-y-6 lg:col-span-2">
           {/* Client & Brand */}
-          <div className="rounded-3xl border border-emerald-100 bg-white p-5 sm:p-6 shadow-sm">
-            <h3 className="mb-4 text-base font-black text-[#064E3B]">
+          <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
+            <div className="h-1.5 w-full bg-[#2563EB]" />
+            <div className="p-5 sm:p-6">
+            <h3 className="mb-4 text-base font-black text-[#2563EB]">
               1. المعلومات الشخصية والتجارية
             </h3>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -372,12 +378,15 @@ function OrderDetailView({ orderId, onBack, onUpdated }) {
               />
               <DetailRow label="ملاحظات الشعار" value={p.logoNotes} />
             </div>
+            </div>
           </div>
 
           {/* Products Section (Only when relevant) */}
           {includesProducts && p.singleProduct && (
-            <div className="rounded-3xl border border-emerald-100 bg-white p-5 sm:p-6 shadow-sm">
-              <h3 className="mb-4 text-base font-black text-[#064E3B]">
+            <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
+              <div className="h-1.5 w-full bg-[#DC2626]" />
+              <div className="p-5 sm:p-6">
+              <h3 className="mb-4 text-base font-black text-[#DC2626]">
                 2. معلومات المنتج والتخفيضات
               </h3>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -419,6 +428,7 @@ function OrderDetailView({ orderId, onBack, onUpdated }) {
                     </div>
                   </div>
                 )}
+              </div>
               </div>
             </div>
           )}
@@ -592,8 +602,10 @@ function OrderDetailView({ orderId, onBack, onUpdated }) {
 
         {/* Side Column: Status Management & Audit Log */}
         <div className="space-y-6">
-          <div className="rounded-3xl border border-emerald-200 bg-white p-5 sm:p-6 shadow-sm">
-            <h3 className="mb-4 text-base font-black text-[#064E3B]">
+          <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
+            <div className="h-1.5 w-full bg-gradient-to-l from-[#2563EB] via-[#DC2626] to-[#059669]" />
+            <div className="p-5 sm:p-6">
+            <h3 className="mb-4 text-base font-black text-[#0F172A]">
               إدارة حالة الطلب
             </h3>
 
@@ -656,7 +668,7 @@ function OrderDetailView({ orderId, onBack, onUpdated }) {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#064E3B] px-5 py-3 text-sm font-black text-white transition hover:bg-[#059669] disabled:opacity-70"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#0F172A] px-5 py-3 text-sm font-black text-white transition hover:bg-[#2563EB] disabled:opacity-70"
               >
                 {saving ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -665,6 +677,7 @@ function OrderDetailView({ orderId, onBack, onUpdated }) {
                 )}
                 <span>حفظ التغييرات</span>
               </button>
+            </div>
             </div>
           </div>
 
@@ -844,16 +857,22 @@ export default function AdminDashboard({ onBackHome }) {
       label: 'إجمالي الطلبات',
       value: stats.total,
       icon: Inbox,
-      bg: 'bg-[#064E3B]',
+      bg: 'bg-[#0F172A]',
+      border: 'border-[#0F172A]',
+      bar: 'bg-gradient-to-l from-[#2563EB] via-[#DC2626] to-[#10B981]',
       text: 'text-white',
-      sub: 'text-emerald-200',
+      iconBg: 'bg-white/10 text-white',
+      sub: 'text-slate-300',
     },
     {
       label: 'الطلبات الجديدة',
       value: stats.new_count,
       icon: Sparkles,
       bg: 'bg-white',
+      border: 'border-[#059669]/20',
+      bar: 'bg-[#059669]',
       text: 'text-[#059669]',
+      iconBg: 'bg-[#ECFDF5] text-[#059669]',
       sub: 'text-slate-500',
     },
     {
@@ -861,7 +880,10 @@ export default function AdminDashboard({ onBackHome }) {
       value: stats.reviewing_count,
       icon: Clock,
       bg: 'bg-white',
-      text: 'text-[#1D4ED8]',
+      border: 'border-[#2563EB]/20',
+      bar: 'bg-[#2563EB]',
+      text: 'text-[#2563EB]',
+      iconBg: 'bg-[#EFF6FF] text-[#2563EB]',
       sub: 'text-slate-500',
     },
     {
@@ -869,7 +891,10 @@ export default function AdminDashboard({ onBackHome }) {
       value: stats.in_progress_count,
       icon: Package,
       bg: 'bg-white',
-      text: 'text-[#166534]',
+      border: 'border-[#DC2626]/20',
+      bar: 'bg-[#DC2626]',
+      text: 'text-[#DC2626]',
+      iconBg: 'bg-[#FEF2F2] text-[#DC2626]',
       sub: 'text-slate-500',
     },
     {
@@ -877,26 +902,37 @@ export default function AdminDashboard({ onBackHome }) {
       value: stats.completed_count,
       icon: CheckCircle2,
       bg: 'bg-[#ECFDF5]',
-      text: 'text-[#064E3B]',
-      sub: 'text-emerald-700',
+      border: 'border-[#10B981]/30',
+      bar: 'bg-[#10B981]',
+      text: 'text-[#065F46]',
+      iconBg: 'bg-white text-[#059669]',
+      sub: 'text-emerald-800',
     },
   ]
 
   return (
-    <div className="min-h-screen bg-[#F2FBF7] text-[#0F172A]">
-      {/* Mint-Green Explainer Admin Header */}
-      <header className="sticky top-0 z-30 border-b border-emerald-200/80 bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-[74px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F6F9FC] text-[#0F172A]">
+      {/* Tri-color Platform Admin Header (Red, Blue, Green) */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+        <div className="h-[3px] w-full bg-gradient-to-l from-[#2563EB] via-[#DC2626] to-[#059669]" />
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#064E3B] text-[#6EE7B7] shadow-sm">
-              <ShieldCheck className="h-5 w-5" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#0F172A] shadow-sm">
+              <svg viewBox="0 0 28 28" className="h-6 w-6" fill="none" aria-hidden="true">
+                <rect x="4" y="5" width="9" height="5" rx="2.5" fill="#EF4444" />
+                <rect x="4" y="12" width="16" height="5" rx="2.5" fill="#3B82F6" />
+                <rect x="4" y="19" width="20" height="5" rx="2.5" fill="#10B981" />
+              </svg>
             </div>
             <div className="leading-tight">
-              <div className="text-sm font-black text-[#064E3B]">
+              <div className="text-sm font-black text-[#0F172A]">
                 لوحة تحكم الإدارة — ECOM SPEED PRO
               </div>
-              <div className="text-[11px] font-semibold text-[#059669]">
-                إدارة طلبات صفحات الهبوط
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
+                <span>إدارة طلبات صفحات الهبوط</span>
               </div>
             </div>
           </div>
@@ -905,7 +941,7 @@ export default function AdminDashboard({ onBackHome }) {
             <button
               type="button"
               onClick={onBackHome}
-              className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3.5 py-2 text-xs font-bold text-[#064E3B] transition hover:bg-[#ECFDF5] sm:inline-flex"
+              className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F172A] transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF] hover:text-[#2563EB] sm:inline-flex"
             >
               <ArrowRight className="h-3.5 w-3.5" />
               <span>نموذج العملاء</span>
@@ -913,7 +949,7 @@ export default function AdminDashboard({ onBackHome }) {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#DC2626]/25 bg-[#FEF2F2] px-3.5 py-2 text-xs font-bold text-[#DC2626] transition hover:bg-red-100"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>خروج</span>
@@ -938,16 +974,21 @@ export default function AdminDashboard({ onBackHome }) {
                 return (
                   <div
                     key={card.label}
-                    className={`rounded-3xl border border-emerald-100/90 p-5 shadow-[0_12px_30px_-18px_rgba(6,78,59,0.2)] ${card.bg}`}
+                    className={`overflow-hidden rounded-3xl border shadow-[0_12px_30px_-18px_rgba(15,23,42,0.16)] ${card.bg} ${card.border}`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className={`text-xs font-bold ${card.sub}`}>
-                        {card.label}
-                      </span>
-                      <Icon className={`h-5 w-5 ${card.text}`} />
-                    </div>
-                    <div className={`mt-3 text-3xl font-black ${card.text}`}>
-                      {card.value}
+                    <div className={`h-1.5 w-full ${card.bar}`} />
+                    <div className="p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`text-xs font-bold ${card.sub}`}>
+                          {card.label}
+                        </span>
+                        <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${card.iconBg}`}>
+                          <Icon className="h-4 w-4" />
+                        </div>
+                      </div>
+                      <div className={`mt-3 text-3xl font-black ${card.text}`}>
+                        {card.value}
+                      </div>
                     </div>
                   </div>
                 )
@@ -955,7 +996,7 @@ export default function AdminDashboard({ onBackHome }) {
             </div>
 
             {/* Search & Filters */}
-            <div className="rounded-3xl border border-emerald-100 bg-white p-4 sm:p-5 shadow-sm">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm">
               <div className="grid gap-3 md:grid-cols-12">
                 <div className="relative md:col-span-5">
                   <Search className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -1006,7 +1047,7 @@ export default function AdminDashboard({ onBackHome }) {
                   <button
                     type="button"
                     onClick={fetchOrders}
-                    className="flex shrink-0 cursor-pointer items-center justify-center rounded-xl border border-emerald-200 bg-[#ECFDF5] px-3 text-[#064E3B] transition hover:bg-emerald-100"
+                    className="flex shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#2563EB]/25 bg-[#EFF6FF] px-3 text-[#2563EB] transition hover:bg-blue-100"
                     title="تحديث"
                   >
                     <RefreshCw
@@ -1024,10 +1065,10 @@ export default function AdminDashboard({ onBackHome }) {
             )}
 
             {/* Orders Table */}
-            <div className="overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[780px] text-start text-sm">
-                  <thead className="border-b border-emerald-100 bg-[#ECFDF5]/70 text-xs font-extrabold text-[#064E3B]">
+                  <thead className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-extrabold text-[#0F172A]">
                     <tr>
                       <th className="px-4 py-3.5 text-start">رقم الطلب</th>
                       <th className="px-4 py-3.5 text-start">اسم العميل</th>
@@ -1059,11 +1100,11 @@ export default function AdminDashboard({ onBackHome }) {
                         <tr
                           key={ord.id}
                           onClick={() => setSelectedOrderId(ord.id)}
-                          className="cursor-pointer transition hover:bg-[#ECFDF5]/50"
+                          className="cursor-pointer transition hover:bg-[#EFF6FF]/60"
                         >
                           <td className="px-4 py-3.5">
                             <span
-                              className="font-mono text-xs font-black text-[#064E3B]"
+                              className="font-mono text-xs font-black text-[#2563EB]"
                               dir="ltr"
                             >
                               {ord.order_code}
