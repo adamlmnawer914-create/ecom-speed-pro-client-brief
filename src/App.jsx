@@ -443,7 +443,6 @@ export default function App() {
         <Navbar
           t={t}
           progress={progress}
-          onGoAdmin={() => navigate('admin')}
         />
 
         <main>

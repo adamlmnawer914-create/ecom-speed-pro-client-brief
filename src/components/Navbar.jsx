@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
-import { ArrowDownLeft, ShieldCheck } from 'lucide-react'
+import { ArrowDownLeft } from 'lucide-react'
 
-export default function Navbar({ t, progress, onGoAdmin }) {
+export default function Navbar({ t, progress }) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/75 bg-white/85 backdrop-blur-xl">
       <div className="mx-auto flex h-[74px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -41,20 +41,11 @@ export default function Navbar({ t, progress, onGoAdmin }) {
           </span>
         </div>
 
-        {/* Admin Link + CTA */}
+        {/* CTA */}
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onGoAdmin}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-[#059669]/40 hover:bg-[#ECFDF5] hover:text-[#064E3B]"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" />
-            <span>{t.navAdmin}</span>
-          </button>
-
           <a
             href="#service-selector"
-            className="hidden items-center gap-1.5 rounded-full bg-[#064E3B] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#059669] sm:inline-flex"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#064E3B] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#059669]"
           >
             <span>{t.navStart}</span>
             <ArrowDownLeft className="h-3.5 w-3.5" />
