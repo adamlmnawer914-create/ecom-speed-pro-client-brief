@@ -24,7 +24,7 @@ export default function ReviewModal({
   t,
   lang,
   form,
-  service,
+  selectedPackage,
   logoFile,
   productImages,
 }) {
@@ -43,7 +43,13 @@ export default function ReviewModal({
   }
 
   const handleOpenMediaWhatsApp = () => {
-    const caption = buildMediaCaption({ form, service, lang, logoFile, productImages })
+    const caption = buildMediaCaption({
+      form,
+      selectedPackage,
+      lang,
+      logoFile,
+      productImages,
+    })
     window.open(getWhatsAppUrl(caption), '_blank', 'noopener,noreferrer')
   }
 
@@ -52,7 +58,7 @@ export default function ReviewModal({
     setIsZipping(true)
     try {
       const zip = new JSZip()
-      const brandSlug = (form.businessName || form.fullName || 'ecom-speed-pro-brief')
+      const brandSlug = (form.businessName || form.fullName || 'ecom-speed-pro-lp')
         .trim()
         .replace(/[^\p{L}\p{N}_-]+/gu, '-')
 
@@ -60,14 +66,14 @@ export default function ReviewModal({
         zip.file(`01-LOGO/${logoFile.name}`, logoFile)
       }
       productImages.forEach((item, idx) => {
-        const folder = item.productTag
-          ? `02-PRODUCTS/${item.productTag.trim().replace(/[^\p{L}\p{N}_-]+/gu, '-')}`
-          : '02-PRODUCTS'
-        zip.file(`${folder}/${String(idx + 1).padStart(2, '0')}-${item.file.name}`, item.file)
+        zip.file(
+          `02-PRODUCT-PHOTOS/${String(idx + 1).padStart(2, '0')}-${item.file.name}`,
+          item.file
+        )
       })
       zip.file(
         'INFO.txt',
-        buildMediaCaption({ form, service, lang, logoFile, productImages })
+        buildMediaCaption({ form, selectedPackage, lang, logoFile, productImages })
       )
       const blob = await zip.generateAsync({ type: 'blob' })
       const url = URL.createObjectURL(blob)

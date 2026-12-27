@@ -9,17 +9,7 @@ import Footer from './components/Footer'
 import { translations } from './data/translations'
 import { buildWhatsAppMessage } from './utils/whatsapp'
 
-const STORAGE_KEY = 'ecom-speed-pro-client-brief-v1'
-
-const createEmptyProduct = () => ({
-  id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-  name: '',
-  category: '',
-  price: '',
-  discountPrice: '',
-  variants: '',
-  description: '',
-})
+const STORAGE_KEY = 'ecom-speed-pro-landing-pages-v2'
 
 const createInitialForm = () => ({
   fullName: '',
@@ -36,9 +26,9 @@ const createInitialForm = () => ({
     usp: '',
   },
   landingGoal: '',
-  storeCategories: '',
-  storeSections: '',
-  products: [createEmptyProduct()],
+  testimonials: '',
+  faq: '',
+  seoAnalytics: '',
   deliveryCities: '',
   deliveryCost: '',
   paymentMethods: ['cod'],
@@ -63,12 +53,14 @@ export default function App() {
     }
   })
 
-  const [service, setService] = useState(() => {
+  const [selectedPackage, setSelectedPackage] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
-      return saved.service === 'ecommerce' ? 'ecommerce' : 'landing'
+      return ['basic', 'business', 'pro'].includes(saved.selectedPackage)
+        ? saved.selectedPackage
+        : 'business'
     } catch {
-      return 'landing'
+      return 'business'
     }
   })
 
@@ -83,10 +75,6 @@ export default function App() {
             ...createInitialForm().singleProduct,
             ...(saved.form.singleProduct || {}),
           },
-          products:
-            Array.isArray(saved.form.products) && saved.form.products.length > 0
-              ? saved.form.products
-              : [createEmptyProduct()],
         }
       }
     } catch {
@@ -115,12 +103,12 @@ export default function App() {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ lang, service, form })
+        JSON.stringify({ lang, selectedPackage, form })
       )
     } catch {
       // ignore quota errors
     }
-  }, [lang, service, form])
+  }, [lang, selectedPackage, form])
 
   // Calculate live completion percentage
   const progress = useMemo(() => {
@@ -128,28 +116,18 @@ export default function App() {
       form.fullName.trim().length > 1,
       form.businessName.trim().length > 1,
       form.whatsapp.trim().length >= 6,
+      form.singleProduct.name.trim().length > 1,
+      form.singleProduct.price.trim().length > 0,
+      form.singleProduct.description.trim().length > 3,
       form.deliveryCities.trim().length > 1,
       form.deliveryCost.trim().length > 0,
       form.paymentMethods.length > 0,
       form.socialLinks.trim().length > 2 || form.designReferences.trim().length > 2,
       productImages.length > 0 || form.mediaLink.trim().length > 5 || !!logoFile,
     ]
-    if (service === 'landing') {
-      checks.push(
-        form.singleProduct.name.trim().length > 1,
-        form.singleProduct.price.trim().length > 0,
-        form.singleProduct.description.trim().length > 3
-      )
-    } else {
-      checks.push(
-        form.products.some((p) => p.name.trim().length > 1),
-        form.products.some((p) => p.price.trim().length > 0),
-        form.storeCategories.trim().length > 0 || form.storeSections.trim().length > 0
-      )
-    }
     const done = checks.filter(Boolean).length
     return Math.round((done / checks.length) * 100)
-  }, [form, service, productImages.length, logoFile])
+  }, [form, productImages.length, logoFile])
 
   const setField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -175,31 +153,6 @@ export default function App() {
     setHasValidationAlert(false)
   }
 
-  const addProduct = () => {
-    setForm((prev) => ({
-      ...prev,
-      products: [...prev.products, createEmptyProduct()],
-    }))
-  }
-
-  const removeProduct = (id) => {
-    setForm((prev) => ({
-      ...prev,
-      products: prev.products.filter((p) => p.id !== id),
-    }))
-  }
-
-  const updateProduct = (id, key, value) => {
-    setForm((prev) => ({
-      ...prev,
-      products: prev.products.map((p) => (p.id === id ? { ...p, [key]: value } : p)),
-    }))
-    if (errors.products) {
-      setErrors((prev) => ({ ...prev, products: undefined }))
-    }
-    setHasValidationAlert(false)
-  }
-
   const togglePayment = (key) => {
     setForm((prev) => {
       const exists = prev.paymentMethods.includes(key)
@@ -221,28 +174,18 @@ export default function App() {
     if (!form.fullName.trim()) next.fullName = t.errors.fullName
     if (!form.businessName.trim()) next.businessName = t.errors.businessName
     if (form.whatsapp.replace(/\D/g, '').length < 7) next.whatsapp = t.errors.whatsapp
-
-    if (service === 'landing') {
-      if (!form.singleProduct.name.trim()) {
-        next.singleProductName = t.errors.singleProductName
-      }
-      if (!form.singleProduct.price.trim()) {
-        next.singleProductPrice = t.errors.singleProductPrice
-      }
-      if (!form.singleProduct.description.trim()) {
-        next.singleProductDesc = t.errors.singleProductDesc
-      }
-    } else {
-      const hasValidProduct = form.products.some(
-        (p) => p.name.trim() && p.price.trim()
-      )
-      if (!hasValidProduct) next.products = t.errors.products
+    if (!form.singleProduct.name.trim()) {
+      next.singleProductName = t.errors.singleProductName
     }
-
+    if (!form.singleProduct.price.trim()) {
+      next.singleProductPrice = t.errors.singleProductPrice
+    }
+    if (!form.singleProduct.description.trim()) {
+      next.singleProductDesc = t.errors.singleProductDesc
+    }
     if (!form.deliveryCities.trim()) next.deliveryCities = t.errors.deliveryCities
     if (!form.deliveryCost.trim()) next.deliveryCost = t.errors.deliveryCost
     if (!form.paymentMethods.length) next.paymentMethods = t.errors.paymentMethods
-
     return next
   }
 
@@ -282,12 +225,12 @@ export default function App() {
     () =>
       buildWhatsAppMessage({
         form,
-        service,
+        selectedPackage,
         lang,
         logoFile,
         productImages,
       }),
-    [form, service, lang, logoFile, productImages]
+    [form, selectedPackage, lang, logoFile, productImages]
   )
 
   return (
@@ -298,27 +241,27 @@ export default function App() {
         <main>
           <HeroSection lang={lang} t={t} />
 
-          <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          {/* Wider container for 3-column Packages grid */}
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <ServiceSelector
-              service={service}
-              setService={(next) => {
-                setService(next)
+              selectedPackage={selectedPackage}
+              setSelectedPackage={(next) => {
+                setSelectedPackage(next)
                 setErrors({})
                 setHasValidationAlert(false)
               }}
               t={t}
             />
+          </div>
 
+          <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             <BriefForm
               t={t}
               lang={lang}
-              service={service}
+              selectedPackage={selectedPackage}
               form={form}
               setField={setField}
               setSingleProductField={setSingleProductField}
-              addProduct={addProduct}
-              removeProduct={removeProduct}
-              updateProduct={updateProduct}
               togglePayment={togglePayment}
               logoFile={logoFile}
               setLogoFile={setLogoFile}
@@ -342,7 +285,7 @@ export default function App() {
           t={t}
           lang={lang}
           form={form}
-          service={service}
+          selectedPackage={selectedPackage}
           logoFile={logoFile}
           productImages={productImages}
         />

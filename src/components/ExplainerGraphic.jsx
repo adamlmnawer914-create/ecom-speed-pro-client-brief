@@ -1,9 +1,9 @@
 import { motion } from 'framer-motion'
-import { Check, MessageCircle, ShoppingBag, Sparkles, Image as ImageIcon } from 'lucide-react'
+import { Check, MessageCircle, Rocket, Sparkles, Image as ImageIcon, Zap } from 'lucide-react'
 
 /**
  * Bespoke Minimalist Explainer Motion Graphics illustration
- * Styled in clean editorial vector cards with Red, Blue, and Green accents.
+ * Exclusively showcasing Landing Page Design & Packages (BASIC / BUSINESS / PRO).
  */
 export default function ExplainerGraphic({ lang }) {
   const isAr = lang === 'ar'
@@ -46,7 +46,6 @@ export default function ExplainerGraphic({ lang }) {
           strokeDasharray="6 6"
           className="animate-dash-flow"
         />
-        {/* Crisp geometric nodes */}
         <circle cx="95" cy="72" r="5" fill="#2563EB" />
         <circle cx="365" cy="92" r="5" fill="#059669" />
         <circle cx="148" cy="315" r="5" fill="#DC2626" />
@@ -68,63 +67,62 @@ export default function ExplainerGraphic({ lang }) {
           </div>
           <div className="flex items-center gap-2 rounded-full bg-slate-50 px-3 py-1 text-[11px] font-semibold tracking-wide text-slate-500 border border-slate-200/70">
             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
-            BRIEF.ECOMSPEEDPRO
+            LANDING PAGE STUDIO
           </div>
         </div>
 
-        {/* Service Mode Pills Preview */}
-        <div className="mb-4 grid grid-cols-2 gap-2.5">
-          <div className="rounded-2xl border border-[#2563EB]/25 bg-[#EFF6FF] p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#2563EB] text-white">
-                <Sparkles className="h-3.5 w-3.5" />
-              </span>
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2563EB] text-white">
-                <Check className="h-3 w-3" />
-              </span>
+        {/* 3 Landing Page Packages Mini Preview */}
+        <div className="mb-4 grid grid-cols-3 gap-2">
+          <div className="rounded-2xl border border-[#2563EB]/20 bg-[#EFF6FF] p-2.5 text-center">
+            <div className="mx-auto mb-1.5 flex h-6 w-6 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+              <Zap className="h-3 w-3" />
             </div>
-            <div className="text-xs font-bold text-[#0F172A]">
-              {isAr ? 'صفحة هبوط' : 'Landing Page'}
-            </div>
-            <div className="mt-1 h-1.5 w-14 rounded-full bg-[#2563EB]/25" />
+            <div className="text-[10px] font-black text-[#2563EB]">BASIC</div>
+            <div className="mt-0.5 text-[11px] font-black text-[#0F172A]">489 DH</div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-white text-[#DC2626] border border-slate-200">
-                <ShoppingBag className="h-3.5 w-3.5" />
-              </span>
-              <span className="h-2 w-2 rounded-full bg-slate-300" />
+          <div className="relative rounded-2xl border-2 border-[#059669] bg-[#ECFDF5] p-2.5 text-center shadow-sm">
+            <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-[#059669] px-1.5 py-0.5 text-[8px] font-black text-white whitespace-nowrap">
+              {isAr ? 'الأكثر طلباً' : 'TOP'}
+            </span>
+            <div className="mx-auto mb-1.5 mt-0.5 flex h-6 w-6 items-center justify-center rounded-lg bg-[#059669] text-white">
+              <Sparkles className="h-3 w-3" />
             </div>
-            <div className="text-xs font-bold text-slate-700">
-              {isAr ? 'متجر إلكتروني' : 'E-commerce'}
+            <div className="text-[10px] font-black text-[#059669]">BUSINESS</div>
+            <div className="mt-0.5 text-[11px] font-black text-[#0F172A]">949 DH</div>
+          </div>
+
+          <div className="rounded-2xl border border-[#DC2626]/20 bg-[#FEF2F2] p-2.5 text-center">
+            <div className="mx-auto mb-1.5 flex h-6 w-6 items-center justify-center rounded-lg bg-[#DC2626] text-white">
+              <Rocket className="h-3 w-3" />
             </div>
-            <div className="mt-1 h-1.5 w-12 rounded-full bg-slate-200" />
+            <div className="text-[10px] font-black text-[#DC2626]">PRO</div>
+            <div className="mt-0.5 text-[11px] font-black text-[#0F172A]">1499 DH</div>
           </div>
         </div>
 
-        {/* Animated Explainer Checklist Bars */}
+        {/* Animated Landing Page Conversion Bars */}
         <div className="space-y-2.5 rounded-2xl border border-slate-100 bg-[#F8FAFC] p-3.5">
           {[
             {
               color: '#2563EB',
               bg: '#EFF6FF',
-              label: isAr ? 'المنتجات والأسعار والتخفيضات' : 'Produits, prix & remises',
-              width: '92%',
+              label: isAr ? 'تصميم متجاوب وسريع للهاتف' : 'Design mobile ultra-rapide',
+              width: '96%',
               delay: 0.25,
             },
             {
               color: '#DC2626',
               bg: '#FEF2F2',
-              label: isAr ? 'الألوان والهوية البصرية' : 'Couleurs & identité visuelle',
-              width: '78%',
+              label: isAr ? 'أقسام تسويقية عالية التحويل' : 'Sections haute conversion',
+              width: '88%',
               delay: 0.4,
             },
             {
               color: '#059669',
               bg: '#ECFDF5',
-              label: isAr ? 'التوصيل وطرق الدفع' : 'Livraison & modes de paiement',
-              width: '86%',
+              label: isAr ? 'نموذج طلب + واتساب مباشر' : 'Commande directe & WhatsApp',
+              width: '92%',
               delay: 0.55,
             },
           ].map((item, idx) => (
@@ -158,10 +156,10 @@ export default function ExplainerGraphic({ lang }) {
         <div className="mt-4 flex items-center justify-between rounded-2xl bg-[#059669] px-4 py-2.5 text-white shadow-[0_10px_25px_-8px_rgba(5,150,105,0.55)]">
           <div className="flex items-center gap-2 text-xs font-bold">
             <MessageCircle className="h-4 w-4" />
-            <span>{isAr ? 'رسالة منظمة عبر واتساب' : 'Brief structuré WhatsApp'}</span>
+            <span>{isAr ? 'اطلب صفحتك عبر واتساب' : 'Commander sur WhatsApp'}</span>
           </div>
           <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">
-            100%
+            MAD
           </span>
         </div>
       </motion.div>
@@ -180,7 +178,7 @@ export default function ExplainerGraphic({ lang }) {
         </div>
         <div className="leading-tight">
           <div className="text-[11px] font-extrabold text-[#0F172A]">
-            {isAr ? 'إرسال منفصل للصور' : 'Envoi photos séparé'}
+            {isAr ? 'إرسال منفصل للصور' : 'Envoi photos dédié'}
           </div>
           <div className="text-[10px] font-medium text-slate-500">
             {isAr ? 'ZIP + رابط + واتساب' : 'ZIP + Lien + WhatsApp'}
@@ -188,7 +186,7 @@ export default function ExplainerGraphic({ lang }) {
         </div>
       </motion.div>
 
-      {/* Floating Badge 2: Instant Structured Brief (Blue Accent) */}
+      {/* Floating Badge 2: Morocco MAD (Blue Accent) */}
       <motion.div
         initial={{ opacity: 0, x: isAr ? -20 : 20 }}
         animate={{ opacity: 1, x: 0 }}
@@ -199,7 +197,7 @@ export default function ExplainerGraphic({ lang }) {
       >
         <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
         <span className="text-[11px] font-extrabold text-[#0F172A]">
-          {isAr ? 'عربي RTL • فرنسي LTR' : 'FR LTR • AR RTL'}
+          {isAr ? 'المغرب • بالدرهم MAD' : 'Maroc • Tarifs MAD'}
         </span>
       </motion.div>
     </div>

@@ -13,7 +13,7 @@ export default function Footer({ t }) {
             <span className="flex h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
             <span className="flex h-2.5 w-2.5 rounded-full bg-[#059669]" />
             <span className="text-sm font-black tracking-tight text-[#0F172A]">
-              ECOM SPEED PRO CLIENT BRIEF
+              ECOM SPEED PRO — LANDING PAGES
             </span>
           </div>
           <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-500">

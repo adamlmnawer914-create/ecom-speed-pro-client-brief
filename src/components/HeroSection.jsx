@@ -73,15 +73,15 @@ export default function HeroSection({ lang, t }) {
             <div className="mt-6 flex flex-wrap items-center gap-2.5 text-xs font-bold">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2563EB]/20 bg-[#EFF6FF] px-3 py-1 text-[#2563EB]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-                {lang === 'ar' ? 'نموذج ديناميكي ذكي' : 'Formulaire dynamique'}
+                {lang === 'ar' ? 'تصميم مخصص وسريع للهاتف' : 'Design mobile ultra-rapide'}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DC2626]/20 bg-[#FEF2F2] px-3 py-1 text-[#DC2626]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
-                {lang === 'ar' ? 'إرسال منفصل للصور' : 'Envoi photos dédié'}
+                {lang === 'ar' ? '3 باقات واضحة: BASIC / BUSINESS / PRO' : '3 packs : BASIC / BUSINESS / PRO'}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#059669]/20 bg-[#ECFDF5] px-3 py-1 text-[#059669]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
-                {lang === 'ar' ? 'ملخص واتساب مرتب' : 'Brief WhatsApp structuré'}
+                {lang === 'ar' ? 'طلب فوري عبر واتساب' : 'Commande directe WhatsApp'}
               </span>
             </div>
 

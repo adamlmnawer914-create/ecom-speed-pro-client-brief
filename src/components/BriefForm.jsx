@@ -6,16 +6,14 @@ import {
   Image as ImageIcon,
   MessageCircle,
   Palette,
-  Plus,
   RotateCcw,
-  ShoppingBag,
   Sparkles,
-  Trash2,
   Truck,
   Upload,
   UserCheck,
   X,
 } from 'lucide-react'
+import { PACKAGES_META } from '../data/translations'
 import MediaUploadZone from './MediaUploadZone'
 
 const COLOR_PRESETS = [
@@ -76,9 +74,9 @@ function SectionCard({ id, number, title, desc, icon: Icon, accent = 'blue', chi
   )
 }
 
-function FieldLabel({ children, required, optional, t }) {
+function FieldLabel({ children, required, optional, badge, t }) {
   return (
-    <label className="mb-1.5 flex items-center gap-2 text-sm font-bold text-[#0F172A]">
+    <label className="mb-1.5 flex flex-wrap items-center gap-2 text-sm font-bold text-[#0F172A]">
       <span>{children}</span>
       {required && (
         <span className="rounded-full bg-[#FEF2F2] px-2 py-0.5 text-[10px] font-bold text-[#DC2626]">
@@ -88,6 +86,11 @@ function FieldLabel({ children, required, optional, t }) {
       {optional && (
         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
           {t.optionalTag}
+        </span>
+      )}
+      {badge && (
+        <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#059669] border border-[#059669]/20">
+          {badge}
         </span>
       )}
     </label>
@@ -107,13 +110,10 @@ function ErrorText({ message }) {
 export default function BriefForm({
   t,
   lang,
-  service,
+  selectedPackage,
   form,
   setField,
   setSingleProductField,
-  addProduct,
-  removeProduct,
-  updateProduct,
   togglePayment,
   logoFile,
   setLogoFile,
@@ -126,6 +126,9 @@ export default function BriefForm({
   savedTime,
 }) {
   const logoInputRef = useRef(null)
+  const pkg = PACKAGES_META[selectedPackage] || PACKAGES_META.business
+  const pkgAccentColor =
+    pkg.accent === 'blue' ? '#2563EB' : pkg.accent === 'red' ? '#DC2626' : '#059669'
 
   const navItems = [
     { id: 'sec-client', label: t.sections.client, color: '#2563EB' },
@@ -137,10 +140,22 @@ export default function BriefForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="mt-10 space-y-6">
-      {/* Compact Sticky Section Rail + Autosave */}
+      {/* Compact Sticky Section Rail + Selected Package Indicator */}
       <div className="sticky top-[78px] z-30 -mx-1 rounded-2xl border border-slate-200/80 bg-white/90 px-3 py-2.5 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.18)] backdrop-blur-md">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+            <a
+              href="#service-selector"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black text-white shadow-sm transition hover:opacity-90"
+              style={{ backgroundColor: pkgAccentColor }}
+            >
+              <span>{pkg.name}</span>
+              <span>•</span>
+              <span>
+                {pkg.price} {t.currency}
+              </span>
+            </a>
+
             {navItems.map((item) => (
               <a
                 key={item.id}
@@ -324,282 +339,160 @@ export default function BriefForm({
         </div>
       </SectionCard>
 
-      {/* SECTION 2: Dynamic Products / Offer */}
+      {/* SECTION 2: Landing Page Product & Offer Details */}
       <SectionCard
         id="sec-products"
         number="SECTION 02"
-        title={service === 'landing' ? t.s2LandingTitle : t.s2StoreTitle}
-        desc={service === 'landing' ? t.s2LandingDesc : t.s2StoreDesc}
-        icon={service === 'landing' ? Sparkles : ShoppingBag}
+        title={t.s2LandingTitle}
+        desc={t.s2LandingDesc}
+        icon={Sparkles}
         accent="red"
       >
-        <AnimatePresence mode="wait">
-          {service === 'landing' ? (
-            <motion.div
-              key="landing-fields"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22 }}
-              className="grid gap-5 md:grid-cols-2"
-            >
-              <div className="md:col-span-2">
-                <FieldLabel required t={t}>
-                  {t.productName}
-                </FieldLabel>
-                <input
-                  id="field-singleProductName"
-                  type="text"
-                  value={form.singleProduct.name}
-                  onChange={(e) => setSingleProductField('name', e.target.value)}
-                  placeholder={t.productNamePh}
-                  className={`brief-input ${errors.singleProductName ? 'error' : ''}`}
-                />
-                <ErrorText message={errors.singleProductName} />
-              </div>
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <FieldLabel required t={t}>
+              {t.productName}
+            </FieldLabel>
+            <input
+              id="field-singleProductName"
+              type="text"
+              value={form.singleProduct.name}
+              onChange={(e) => setSingleProductField('name', e.target.value)}
+              placeholder={t.productNamePh}
+              className={`brief-input ${errors.singleProductName ? 'error' : ''}`}
+            />
+            <ErrorText message={errors.singleProductName} />
+          </div>
 
-              <div>
-                <FieldLabel required t={t}>
-                  {t.price}
-                </FieldLabel>
-                <input
-                  id="field-singleProductPrice"
-                  type="text"
-                  value={form.singleProduct.price}
-                  onChange={(e) => setSingleProductField('price', e.target.value)}
-                  placeholder={t.pricePh}
-                  className={`brief-input ${errors.singleProductPrice ? 'error' : ''}`}
-                />
-                <ErrorText message={errors.singleProductPrice} />
-              </div>
+          <div>
+            <FieldLabel required t={t}>
+              {t.price}
+            </FieldLabel>
+            <input
+              id="field-singleProductPrice"
+              type="text"
+              value={form.singleProduct.price}
+              onChange={(e) => setSingleProductField('price', e.target.value)}
+              placeholder={t.pricePh}
+              className={`brief-input ${errors.singleProductPrice ? 'error' : ''}`}
+            />
+            <ErrorText message={errors.singleProductPrice} />
+          </div>
 
-              <div>
-                <FieldLabel optional t={t}>
-                  {t.discountPrice}
-                </FieldLabel>
-                <input
-                  type="text"
-                  value={form.singleProduct.discountPrice}
-                  onChange={(e) => setSingleProductField('discountPrice', e.target.value)}
-                  placeholder={t.discountPricePh}
-                  className="brief-input"
-                />
-              </div>
+          <div>
+            <FieldLabel optional t={t}>
+              {t.discountPrice}
+            </FieldLabel>
+            <input
+              type="text"
+              value={form.singleProduct.discountPrice}
+              onChange={(e) => setSingleProductField('discountPrice', e.target.value)}
+              placeholder={t.discountPricePh}
+              className="brief-input"
+            />
+          </div>
 
-              <div className="md:col-span-2">
-                <FieldLabel optional t={t}>
-                  {t.bundles}
-                </FieldLabel>
-                <input
-                  type="text"
-                  value={form.singleProduct.bundles}
-                  onChange={(e) => setSingleProductField('bundles', e.target.value)}
-                  placeholder={t.bundlesPh}
-                  className="brief-input"
-                />
-              </div>
+          <div className="md:col-span-2">
+            <FieldLabel optional t={t}>
+              {t.bundles}
+            </FieldLabel>
+            <input
+              type="text"
+              value={form.singleProduct.bundles}
+              onChange={(e) => setSingleProductField('bundles', e.target.value)}
+              placeholder={t.bundlesPh}
+              className="brief-input"
+            />
+          </div>
 
-              <div className="md:col-span-2">
-                <FieldLabel required t={t}>
-                  {t.description}
+          <div className="md:col-span-2">
+            <FieldLabel required t={t}>
+              {t.description}
+            </FieldLabel>
+            <textarea
+              id="field-singleProductDesc"
+              rows={4}
+              value={form.singleProduct.description}
+              onChange={(e) => setSingleProductField('description', e.target.value)}
+              placeholder={t.descriptionPh}
+              className={`brief-input resize-y ${errors.singleProductDesc ? 'error' : ''}`}
+            />
+            <ErrorText message={errors.singleProductDesc} />
+          </div>
+
+          <div>
+            <FieldLabel optional t={t}>
+              {t.usp}
+            </FieldLabel>
+            <input
+              type="text"
+              value={form.singleProduct.usp}
+              onChange={(e) => setSingleProductField('usp', e.target.value)}
+              placeholder={t.uspPh}
+              className="brief-input"
+            />
+          </div>
+
+          <div>
+            <FieldLabel optional t={t}>
+              {t.landingGoal}
+            </FieldLabel>
+            <input
+              type="text"
+              value={form.landingGoal}
+              onChange={(e) => setField('landingGoal', e.target.value)}
+              placeholder={t.landingGoalPh}
+              className="brief-input"
+            />
+          </div>
+
+          {/* Extra fields included in BUSINESS & PRO packages */}
+          {(selectedPackage === 'business' || selectedPackage === 'pro') && (
+            <>
+              <div className="md:col-span-2 border-t border-slate-100 pt-5">
+                <FieldLabel optional badge={`${pkg.name} • ${t.packageExtrasBadge}`} t={t}>
+                  {t.testimonialsLabel}
                 </FieldLabel>
                 <textarea
-                  id="field-singleProductDesc"
-                  rows={4}
-                  value={form.singleProduct.description}
-                  onChange={(e) => setSingleProductField('description', e.target.value)}
-                  placeholder={t.descriptionPh}
-                  className={`brief-input resize-y ${errors.singleProductDesc ? 'error' : ''}`}
+                  rows={3}
+                  value={form.testimonials}
+                  onChange={(e) => setField('testimonials', e.target.value)}
+                  placeholder={t.testimonialsPh}
+                  className="brief-input resize-y"
                 />
-                <ErrorText message={errors.singleProductDesc} />
               </div>
 
-              <div>
-                <FieldLabel optional t={t}>
-                  {t.usp}
+              <div className="md:col-span-2">
+                <FieldLabel optional badge={`${pkg.name} • ${t.packageExtrasBadge}`} t={t}>
+                  {t.faqLabel}
                 </FieldLabel>
-                <input
-                  type="text"
-                  value={form.singleProduct.usp}
-                  onChange={(e) => setSingleProductField('usp', e.target.value)}
-                  placeholder={t.uspPh}
-                  className="brief-input"
+                <textarea
+                  rows={3}
+                  value={form.faq}
+                  onChange={(e) => setField('faq', e.target.value)}
+                  placeholder={t.faqPh}
+                  className="brief-input resize-y"
                 />
               </div>
-
-              <div>
-                <FieldLabel optional t={t}>
-                  {t.landingGoal}
-                </FieldLabel>
-                <input
-                  type="text"
-                  value={form.landingGoal}
-                  onChange={(e) => setField('landingGoal', e.target.value)}
-                  placeholder={t.landingGoalPh}
-                  className="brief-input"
-                />
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="ecommerce-fields"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22 }}
-              className="space-y-6"
-            >
-              <div className="grid gap-5 md:grid-cols-2">
-                <div>
-                  <FieldLabel optional t={t}>
-                    {t.storeCategories}
-                  </FieldLabel>
-                  <input
-                    type="text"
-                    value={form.storeCategories}
-                    onChange={(e) => setField('storeCategories', e.target.value)}
-                    placeholder={t.storeCategoriesPh}
-                    className="brief-input"
-                  />
-                </div>
-                <div>
-                  <FieldLabel optional t={t}>
-                    {t.storeSections}
-                  </FieldLabel>
-                  <input
-                    type="text"
-                    value={form.storeSections}
-                    onChange={(e) => setField('storeSections', e.target.value)}
-                    placeholder={t.storeSectionsPh}
-                    className="brief-input"
-                  />
-                </div>
-              </div>
-
-              {errors.products && (
-                <div
-                  id="field-products"
-                  className="rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] px-4 py-2.5"
-                >
-                  <ErrorText message={errors.products} />
-                </div>
-              )}
-
-              <div className="space-y-4">
-                {form.products.map((prod, idx) => (
-                  <div
-                    key={prod.id}
-                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5"
-                  >
-                    <div className="mb-4 flex items-center justify-between">
-                      <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#DC2626] border border-[#DC2626]/20">
-                        {t.productItemLabel} {idx + 1}
-                      </span>
-                      {form.products.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => removeProduct(prod.id)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold text-[#DC2626] transition hover:bg-[#FEF2F2]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          {t.removeProduct}
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div>
-                        <FieldLabel required={idx === 0} t={t}>
-                          {t.productName}
-                        </FieldLabel>
-                        <input
-                          type="text"
-                          value={prod.name}
-                          onChange={(e) => updateProduct(prod.id, 'name', e.target.value)}
-                          placeholder={t.productNamePh}
-                          className="brief-input"
-                        />
-                      </div>
-                      <div>
-                        <FieldLabel optional t={t}>
-                          {t.category}
-                        </FieldLabel>
-                        <input
-                          type="text"
-                          value={prod.category}
-                          onChange={(e) => updateProduct(prod.id, 'category', e.target.value)}
-                          placeholder={t.categoryPh}
-                          className="brief-input"
-                        />
-                      </div>
-                      <div>
-                        <FieldLabel required={idx === 0} t={t}>
-                          {t.price}
-                        </FieldLabel>
-                        <input
-                          type="text"
-                          value={prod.price}
-                          onChange={(e) => updateProduct(prod.id, 'price', e.target.value)}
-                          placeholder={t.pricePh}
-                          className="brief-input"
-                        />
-                      </div>
-                      <div>
-                        <FieldLabel optional t={t}>
-                          {t.discountPrice}
-                        </FieldLabel>
-                        <input
-                          type="text"
-                          value={prod.discountPrice}
-                          onChange={(e) =>
-                            updateProduct(prod.id, 'discountPrice', e.target.value)
-                          }
-                          placeholder={t.discountPricePh}
-                          className="brief-input"
-                        />
-                      </div>
-                      <div className="md:col-span-2">
-                        <FieldLabel optional t={t}>
-                          {t.variants}
-                        </FieldLabel>
-                        <input
-                          type="text"
-                          value={prod.variants}
-                          onChange={(e) => updateProduct(prod.id, 'variants', e.target.value)}
-                          placeholder={t.variantsPh}
-                          className="brief-input"
-                        />
-                      </div>
-                      <div className="md:col-span-2">
-                        <FieldLabel optional t={t}>
-                          {t.description}
-                        </FieldLabel>
-                        <textarea
-                          rows={2}
-                          value={prod.description}
-                          onChange={(e) =>
-                            updateProduct(prod.id, 'description', e.target.value)
-                          }
-                          placeholder={t.descriptionPh}
-                          className="brief-input resize-y"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                <button
-                  type="button"
-                  onClick={addProduct}
-                  className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#DC2626]/35 bg-[#FEF2F2]/40 px-4 py-3.5 text-sm font-extrabold text-[#DC2626] transition hover:bg-[#FEF2F2]"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>{t.addProduct}</span>
-                </button>
-              </div>
-            </motion.div>
+            </>
           )}
-        </AnimatePresence>
+
+          {/* Extra field included in PRO package */}
+          {selectedPackage === 'pro' && (
+            <div className="md:col-span-2">
+              <FieldLabel optional badge={`PRO • ${t.packageExtrasBadge}`} t={t}>
+                {t.seoAnalyticsLabel}
+              </FieldLabel>
+              <input
+                type="text"
+                value={form.seoAnalytics}
+                onChange={(e) => setField('seoAnalytics', e.target.value)}
+                placeholder={t.seoAnalyticsPh}
+                className="brief-input"
+              />
+            </div>
+          )}
+        </div>
       </SectionCard>
 
       {/* SECTION 3: Dedicated Media & Images Sending Mechanism */}
@@ -614,7 +507,7 @@ export default function BriefForm({
         <MediaUploadZone
           t={t}
           lang={lang}
-          service={service}
+          selectedPackage={selectedPackage}
           form={form}
           setField={setField}
           logoFile={logoFile}
@@ -753,7 +646,6 @@ export default function BriefForm({
               </div>
             </div>
 
-            {/* Suggested Presets */}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-bold text-slate-500">{t.presetLabel}</span>
               {COLOR_PRESETS.map((preset) => (
@@ -866,13 +758,21 @@ export default function BriefForm({
         viewport={{ once: true, amount: 0.2 }}
         className="relative overflow-hidden rounded-[30px] border border-[#059669]/25 bg-[#0F172A] p-6 text-white shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] sm:p-9"
       >
-        {/* Subtle tri-color explainer accent glows */}
         <div className="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-[#059669]/30 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-12 left-10 h-36 w-36 rounded-full bg-[#2563EB]/25 blur-3xl" />
         <div className="pointer-events-none absolute top-4 left-1/3 h-20 w-20 rounded-full bg-[#DC2626]/20 blur-2xl" />
 
         <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-lg">
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-white">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: pkgAccentColor }}
+              />
+              <span>
+                {t.selectedBadge}: {pkg.name} — {pkg.price} {t.currency}
+              </span>
+            </div>
             <h3 className="text-xl font-black sm:text-2xl">{t.readyToSendTitle}</h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">
               {t.readyToSendDesc}

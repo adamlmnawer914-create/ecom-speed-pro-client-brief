@@ -23,7 +23,7 @@ function formatBytes(bytes) {
 export default function MediaUploadZone({
   t,
   lang,
-  service,
+  selectedPackage,
   form,
   setField,
   logoFile,
@@ -46,10 +46,6 @@ export default function MediaUploadZone({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       file,
       preview: URL.createObjectURL(file),
-      productTag:
-        service === 'landing'
-          ? form.singleProduct?.name || ''
-          : form.products?.[0]?.name || '',
     }))
     setProductImages((prev) => [...prev, ...mapped])
     setZipDone(false)
@@ -61,12 +57,6 @@ export default function MediaUploadZone({
       if (target?.preview) URL.revokeObjectURL(target.preview)
       return prev.filter((i) => i.id !== id)
     })
-  }
-
-  const updateTag = (id, productTag) => {
-    setProductImages((prev) =>
-      prev.map((img) => (img.id === id ? { ...img, productTag } : img))
-    )
   }
 
   const clearAll = () => {
@@ -86,7 +76,7 @@ export default function MediaUploadZone({
     setIsZipping(true)
     try {
       const zip = new JSZip()
-      const brandSlug = (form.businessName || form.fullName || 'ecom-speed-pro-brief')
+      const brandSlug = (form.businessName || form.fullName || 'ecom-speed-pro-lp')
         .trim()
         .replace(/[^\p{L}\p{N}_-]+/gu, '-')
 
@@ -95,14 +85,17 @@ export default function MediaUploadZone({
       }
 
       productImages.forEach((item, idx) => {
-        const folder = item.productTag
-          ? `02-PRODUCTS/${item.productTag.trim().replace(/[^\p{L}\p{N}_-]+/gu, '-')}`
-          : '02-PRODUCTS'
         const padded = String(idx + 1).padStart(2, '0')
-        zip.file(`${folder}/${padded}-${item.file.name}`, item.file)
+        zip.file(`02-PRODUCT-PHOTOS/${padded}-${item.file.name}`, item.file)
       })
 
-      const readme = buildMediaCaption({ form, service, lang, logoFile, productImages })
+      const readme = buildMediaCaption({
+        form,
+        selectedPackage,
+        lang,
+        logoFile,
+        productImages,
+      })
       zip.file('INFO.txt', readme)
 
       const blob = await zip.generateAsync({ type: 'blob' })
@@ -121,25 +114,32 @@ export default function MediaUploadZone({
   }
 
   const handleCopyCaption = async () => {
-    const text = buildMediaCaption({ form, service, lang, logoFile, productImages })
+    const text = buildMediaCaption({
+      form,
+      selectedPackage,
+      lang,
+      logoFile,
+      productImages,
+    })
     await navigator.clipboard.writeText(text)
     setCopiedCaption(true)
     setTimeout(() => setCopiedCaption(false), 2400)
   }
 
   const handleOpenWhatsAppImages = () => {
-    const text = buildMediaCaption({ form, service, lang, logoFile, productImages })
+    const text = buildMediaCaption({
+      form,
+      selectedPackage,
+      lang,
+      logoFile,
+      productImages,
+    })
     window.open(getWhatsAppUrl(text), '_blank', 'noopener,noreferrer')
   }
 
-  const productTagChoices =
-    service === 'ecommerce'
-      ? (form.products || []).map((p) => p.name).filter(Boolean)
-      : [form.singleProduct?.name].filter(Boolean)
-
   return (
     <div className="space-y-5">
-      {/* Explainer Callout: Why there is a dedicated separate mechanism */}
+      {/* Explainer Callout */}
       <div className="rounded-2xl border border-[#2563EB]/20 bg-[#EFF6FF]/75 p-4 sm:p-5">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-white">
@@ -216,7 +216,7 @@ export default function MediaUploadZone({
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
               <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-[#059669] border border-[#059669]/20">
                 {productImages.length} {t.uploadedCount}
-                {logoFile ? ` + Logo` : ''}
+                {logoFile ? ' + Logo' : ''}
               </span>
               <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">
                 {t.totalSize}: {formatBytes(totalBytes)}
@@ -264,27 +264,13 @@ export default function MediaUploadZone({
                     <div className="mt-0.5 text-[11px] text-slate-500">
                       {formatBytes(img.file.size)}
                     </div>
-                    {productTagChoices.length > 0 && (
-                      <select
-                        value={img.productTag}
-                        onChange={(e) => updateTag(img.id, e.target.value)}
-                        className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 outline-none focus:border-[#2563EB]"
-                      >
-                        <option value="">{t.generalImage}</option>
-                        {productTagChoices.map((name, idx) => (
-                          <option key={idx} value={name}>
-                            {name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Dedicated Action Buttons to Send Media Separately */}
+          {/* Dedicated Action Buttons */}
           <div className="grid gap-2.5 pt-2 sm:grid-cols-3">
             <button
               type="button"

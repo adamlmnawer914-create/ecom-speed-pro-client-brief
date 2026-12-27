@@ -11,7 +11,6 @@ export default function Navbar({ lang, setLang, t, progress }) {
         {/* Brand Identity */}
         <a href="#top" className="group flex items-center gap-3 focus:outline-none">
           <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-[#0F172A] shadow-sm transition-transform duration-200 group-hover:scale-105">
-            {/* Minimalist tri-color mark: Red, Blue, Green */}
             <svg viewBox="0 0 28 28" className="h-6 w-6" fill="none" aria-hidden="true">
               <rect x="4" y="5" width="9" height="5" rx="2.5" fill="#EF4444" />
               <rect x="4" y="12" width="16" height="5" rx="2.5" fill="#3B82F6" />
@@ -24,7 +23,7 @@ export default function Navbar({ lang, setLang, t, progress }) {
             </div>
             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-              <span>CLIENT BRIEF</span>
+              <span>LANDING PAGES</span>
             </div>
           </div>
         </a>
