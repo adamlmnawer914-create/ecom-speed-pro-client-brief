@@ -2,9 +2,13 @@ import { useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
+  Briefcase,
   Check,
   Image as ImageIcon,
+  Layers,
+  Loader2,
   MessageCircle,
+  Package,
   Palette,
   RotateCcw,
   Sparkles,
@@ -14,17 +18,11 @@ import {
   X,
 } from 'lucide-react'
 import { PACKAGES_META } from '../data/translations'
+import { ACTIVITY_TYPES, PAYMENT_LABELS, SERVICE_MODES } from '../data/constants'
 import MediaUploadZone from './MediaUploadZone'
+import ColorSelector from './ColorSelector'
 
-const COLOR_PRESETS = [
-  { name: 'Blue + Red', primary: '#2563EB', secondary: '#DC2626' },
-  { name: 'Emerald + Slate', primary: '#059669', secondary: '#0F172A' },
-  { name: 'Royal + Gold', primary: '#1D4ED8', secondary: '#D97706' },
-  { name: 'Crimson + Ink', primary: '#DC2626', secondary: '#0F172A' },
-  { name: 'Mint + Blue', primary: '#10B981', secondary: '#2563EB' },
-]
-
-function SectionCard({ id, number, title, desc, icon: Icon, accent = 'blue', children }) {
+function SectionCard({ id, number, title, desc, icon: Icon, accent = 'green', children }) {
   const accentMap = {
     blue: {
       chip: 'bg-[#EFF6FF] text-[#2563EB] border-[#2563EB]/20',
@@ -39,7 +37,7 @@ function SectionCard({ id, number, title, desc, icon: Icon, accent = 'blue', chi
       bar: 'bg-[#059669]',
     },
   }
-  const st = accentMap[accent] || accentMap.blue
+  const st = accentMap[accent] || accentMap.green
 
   return (
     <motion.section
@@ -89,7 +87,7 @@ function FieldLabel({ children, required, optional, badge, t }) {
         </span>
       )}
       {badge && (
-        <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#059669] border border-[#059669]/20">
+        <span className="rounded-full border border-[#059669]/20 bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#059669]">
           {badge}
         </span>
       )}
@@ -109,11 +107,13 @@ function ErrorText({ message }) {
 
 export default function BriefForm({
   t,
-  lang,
   selectedPackage,
+  activityType,
+  setActivityType,
   form,
   setField,
   setSingleProductField,
+  setServiceInfoField,
   togglePayment,
   logoFile,
   setLogoFile,
@@ -121,26 +121,37 @@ export default function BriefForm({
   setProductImages,
   errors,
   hasValidationAlert,
+  submitError,
+  isSubmitting,
+  uploadStatusText,
   onSubmit,
   onReset,
-  savedTime,
 }) {
   const logoInputRef = useRef(null)
   const pkg = PACKAGES_META[selectedPackage] || PACKAGES_META.business
   const pkgAccentColor =
     pkg.accent === 'blue' ? '#2563EB' : pkg.accent === 'red' ? '#DC2626' : '#059669'
 
+  const includesProducts = activityType === 'products' || activityType === 'both'
+  const includesServices = activityType === 'services' || activityType === 'both'
+
+  const activityIcons = {
+    products: Package,
+    services: Briefcase,
+    both: Layers,
+  }
+
   const navItems = [
-    { id: 'sec-client', label: t.sections.client, color: '#2563EB' },
-    { id: 'sec-products', label: t.sections.products, color: '#DC2626' },
+    { id: 'sec-client', label: t.sections.client, color: '#059669' },
+    { id: 'sec-activity', label: t.sections.activity, color: '#2563EB' },
+    { id: 'sec-details', label: t.sections.details, color: '#DC2626' },
     { id: 'sec-media', label: t.sections.media, color: '#059669' },
-    { id: 'sec-delivery', label: t.sections.delivery, color: '#2563EB' },
-    { id: 'sec-design', label: t.sections.design, color: '#DC2626' },
+    { id: 'sec-colors', label: t.sections.colors, color: '#064E3B' },
   ]
 
   return (
     <form onSubmit={onSubmit} noValidate className="mt-10 space-y-6">
-      {/* Compact Sticky Section Rail + Selected Package Indicator */}
+      {/* Compact Sticky Section Rail */}
       <div className="sticky top-[78px] z-30 -mx-1 rounded-2xl border border-slate-200/80 bg-white/90 px-3 py-2.5 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.18)] backdrop-blur-md">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
@@ -171,28 +182,20 @@ export default function BriefForm({
             ))}
           </div>
 
-          <div className="hidden items-center gap-3 text-[11px] font-semibold text-slate-500 lg:flex">
-            {savedTime && (
-              <span className="inline-flex items-center gap-1.5 text-[#059669]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
-                {t.autosaveSaved}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={onReset}
-              className="inline-flex cursor-pointer items-center gap-1 text-slate-500 transition hover:text-[#DC2626]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              {t.resetForm}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onReset}
+            className="hidden cursor-pointer items-center gap-1 text-[11px] font-semibold text-slate-500 transition hover:text-[#DC2626] lg:inline-flex"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            {t.resetForm}
+          </button>
         </div>
       </div>
 
-      {/* Validation Alert Banner */}
+      {/* Validation Alert */}
       <AnimatePresence>
-        {hasValidationAlert && (
+        {(hasValidationAlert || submitError) && (
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -200,20 +203,26 @@ export default function BriefForm({
             className="flex items-center gap-3 rounded-2xl border border-[#DC2626]/30 bg-[#FEF2F2] px-4 py-3.5 text-sm font-bold text-[#DC2626]"
           >
             <AlertCircle className="h-5 w-5 shrink-0" />
-            <span>{t.validationErrorBanner}</span>
+            <span>{submitError || t.validationErrorBanner}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* SECTION 1: Client & Business Info */}
+      {/* SECTION 1: Client & Brand Info */}
       <SectionCard
         id="sec-client"
-        number="SECTION 01"
+        number="القسم 01"
         title={t.s1Title}
         desc={t.s1Desc}
         icon={UserCheck}
-        accent="blue"
+        accent="green"
       >
+        {/* Moroccan Darija Policy Notice */}
+        <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-[#10B981]/25 bg-[#ECFDF5]/80 px-4 py-3 text-xs font-semibold leading-relaxed text-[#064E3B]">
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
+          <span>{t.darijaNotice}</span>
+        </div>
+
         <div className="grid gap-5 md:grid-cols-2">
           <div>
             <FieldLabel required t={t}>
@@ -261,7 +270,7 @@ export default function BriefForm({
             <ErrorText message={errors.whatsapp} />
           </div>
 
-          {/* Logo Selection & Upload */}
+          {/* Logo */}
           <div className="md:col-span-2">
             <FieldLabel optional t={t}>
               {t.logoLabel}
@@ -276,7 +285,7 @@ export default function BriefForm({
                     onClick={() => setField('hasLogo', key)}
                     className={`cursor-pointer rounded-full border px-4 py-2 text-xs font-bold transition ${
                       active
-                        ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
+                        ? 'border-[#059669] bg-[#ECFDF5] text-[#059669]'
                         : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-white'
                     }`}
                   >
@@ -295,7 +304,7 @@ export default function BriefForm({
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0]
-                    if (file) setLogoFile(file)
+                    if (file && file.size <= 4 * 1024 * 1024) setLogoFile(file)
                     e.target.value = ''
                   }}
                 />
@@ -303,7 +312,7 @@ export default function BriefForm({
                   <button
                     type="button"
                     onClick={() => logoInputRef.current?.click()}
-                    className="inline-flex cursor-pointer items-center gap-2.5 rounded-2xl border-2 border-dashed border-[#2563EB]/35 bg-[#EFF6FF]/50 px-5 py-3 text-xs font-extrabold text-[#2563EB] transition hover:bg-[#EFF6FF]"
+                    className="inline-flex cursor-pointer items-center gap-2.5 rounded-2xl border-2 border-dashed border-[#059669]/35 bg-[#ECFDF5]/60 px-5 py-3 text-xs font-extrabold text-[#059669] transition hover:bg-[#ECFDF5]"
                   >
                     <Upload className="h-4 w-4" />
                     <span>{t.logoUploadTitle}</span>
@@ -318,7 +327,7 @@ export default function BriefForm({
                     <button
                       type="button"
                       onClick={() => setLogoFile(null)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-[#DC2626] border border-[#DC2626]/20"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#DC2626]/20 bg-white px-2 py-0.5 text-[11px] font-bold text-[#DC2626]"
                     >
                       <X className="h-3 w-3" />
                       {t.logoRemove}
@@ -339,166 +348,537 @@ export default function BriefForm({
         </div>
       </SectionCard>
 
-      {/* SECTION 2: Landing Page Product & Offer Details */}
+      {/* SECTION 2: Activity Type Switcher */}
       <SectionCard
-        id="sec-products"
-        number="SECTION 02"
-        title={t.s2LandingTitle}
-        desc={t.s2LandingDesc}
-        icon={Sparkles}
-        accent="red"
+        id="sec-activity"
+        number="القسم 02"
+        title={t.sActivityTitle}
+        desc={t.sActivityDesc}
+        icon={Layers}
+        accent="blue"
       >
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="md:col-span-2">
-            <FieldLabel required t={t}>
-              {t.productName}
-            </FieldLabel>
-            <input
-              id="field-singleProductName"
-              type="text"
-              value={form.singleProduct.name}
-              onChange={(e) => setSingleProductField('name', e.target.value)}
-              placeholder={t.productNamePh}
-              className={`brief-input ${errors.singleProductName ? 'error' : ''}`}
-            />
-            <ErrorText message={errors.singleProductName} />
-          </div>
-
-          <div>
-            <FieldLabel required t={t}>
-              {t.price}
-            </FieldLabel>
-            <input
-              id="field-singleProductPrice"
-              type="text"
-              value={form.singleProduct.price}
-              onChange={(e) => setSingleProductField('price', e.target.value)}
-              placeholder={t.pricePh}
-              className={`brief-input ${errors.singleProductPrice ? 'error' : ''}`}
-            />
-            <ErrorText message={errors.singleProductPrice} />
-          </div>
-
-          <div>
-            <FieldLabel optional t={t}>
-              {t.discountPrice}
-            </FieldLabel>
-            <input
-              type="text"
-              value={form.singleProduct.discountPrice}
-              onChange={(e) => setSingleProductField('discountPrice', e.target.value)}
-              placeholder={t.discountPricePh}
-              className="brief-input"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <FieldLabel optional t={t}>
-              {t.bundles}
-            </FieldLabel>
-            <input
-              type="text"
-              value={form.singleProduct.bundles}
-              onChange={(e) => setSingleProductField('bundles', e.target.value)}
-              placeholder={t.bundlesPh}
-              className="brief-input"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <FieldLabel required t={t}>
-              {t.description}
-            </FieldLabel>
-            <textarea
-              id="field-singleProductDesc"
-              rows={4}
-              value={form.singleProduct.description}
-              onChange={(e) => setSingleProductField('description', e.target.value)}
-              placeholder={t.descriptionPh}
-              className={`brief-input resize-y ${errors.singleProductDesc ? 'error' : ''}`}
-            />
-            <ErrorText message={errors.singleProductDesc} />
-          </div>
-
-          <div>
-            <FieldLabel optional t={t}>
-              {t.usp}
-            </FieldLabel>
-            <input
-              type="text"
-              value={form.singleProduct.usp}
-              onChange={(e) => setSingleProductField('usp', e.target.value)}
-              placeholder={t.uspPh}
-              className="brief-input"
-            />
-          </div>
-
-          <div>
-            <FieldLabel optional t={t}>
-              {t.landingGoal}
-            </FieldLabel>
-            <input
-              type="text"
-              value={form.landingGoal}
-              onChange={(e) => setField('landingGoal', e.target.value)}
-              placeholder={t.landingGoalPh}
-              className="brief-input"
-            />
-          </div>
-
-          {/* Extra fields included in BUSINESS & PRO packages */}
-          {(selectedPackage === 'business' || selectedPackage === 'pro') && (
-            <>
-              <div className="md:col-span-2 border-t border-slate-100 pt-5">
-                <FieldLabel optional badge={`${pkg.name} • ${t.packageExtrasBadge}`} t={t}>
-                  {t.testimonialsLabel}
-                </FieldLabel>
-                <textarea
-                  rows={3}
-                  value={form.testimonials}
-                  onChange={(e) => setField('testimonials', e.target.value)}
-                  placeholder={t.testimonialsPh}
-                  className="brief-input resize-y"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <FieldLabel optional badge={`${pkg.name} • ${t.packageExtrasBadge}`} t={t}>
-                  {t.faqLabel}
-                </FieldLabel>
-                <textarea
-                  rows={3}
-                  value={form.faq}
-                  onChange={(e) => setField('faq', e.target.value)}
-                  placeholder={t.faqPh}
-                  className="brief-input resize-y"
-                />
-              </div>
-            </>
-          )}
-
-          {/* Extra field included in PRO package */}
-          {selectedPackage === 'pro' && (
-            <div className="md:col-span-2">
-              <FieldLabel optional badge={`PRO • ${t.packageExtrasBadge}`} t={t}>
-                {t.seoAnalyticsLabel}
-              </FieldLabel>
-              <input
-                type="text"
-                value={form.seoAnalytics}
-                onChange={(e) => setField('seoAnalytics', e.target.value)}
-                placeholder={t.seoAnalyticsPh}
-                className="brief-input"
-              />
-            </div>
-          )}
+        <div className="grid gap-3 md:grid-cols-3">
+          {Object.values(ACTIVITY_TYPES).map((item) => {
+            const active = activityType === item.id
+            const Icon = activityIcons[item.id]
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActivityType(item.id)}
+                className={`flex cursor-pointer flex-col items-start rounded-2xl border-2 p-4 text-start transition-all ${
+                  active
+                    ? 'border-[#059669] bg-[#ECFDF5]/80 shadow-[0_12px_26px_-16px_rgba(5,150,105,0.45)]'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+                aria-pressed={active}
+              >
+                <div className="mb-3 flex w-full items-center justify-between">
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                      active
+                        ? 'bg-[#059669] text-white'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div
+                    className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${
+                      active
+                        ? 'border-[#059669] bg-[#059669] text-white'
+                        : 'border-slate-300 bg-white text-transparent'
+                    }`}
+                  >
+                    <Check className="h-3.5 w-3.5 stroke-[3]" />
+                  </div>
+                </div>
+                <div className="text-sm font-black text-[#0F172A]">{item.label}</div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  {item.desc}
+                </p>
+              </button>
+            )
+          })}
         </div>
       </SectionCard>
 
-      {/* SECTION 3: Dedicated Media & Images Sending Mechanism */}
+      {/* SECTION 3: Dynamic Product and/or Service Details */}
+      <div id="sec-details" className="scroll-mt-28 space-y-6">
+        <AnimatePresence mode="popLayout">
+          {includesProducts && (
+            <motion.div
+              key="products-block"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25 }}
+            >
+              <SectionCard
+                id="sec-products"
+                number={includesServices ? 'القسم 03 — المنتجات' : 'القسم 03'}
+                title={t.sProductsTitle}
+                desc={t.sProductsDesc}
+                icon={Package}
+                accent="red"
+              >
+                <div className="grid gap-5 md:grid-cols-2">
+                  <div className="md:col-span-2">
+                    <FieldLabel required t={t}>
+                      {t.productName}
+                    </FieldLabel>
+                    <input
+                      id="field-singleProductName"
+                      type="text"
+                      value={form.singleProduct.name}
+                      onChange={(e) => setSingleProductField('name', e.target.value)}
+                      placeholder={t.productNamePh}
+                      className={`brief-input ${errors.singleProductName ? 'error' : ''}`}
+                    />
+                    <ErrorText message={errors.singleProductName} />
+                  </div>
+
+                  <div>
+                    <FieldLabel required t={t}>
+                      {t.price}
+                    </FieldLabel>
+                    <input
+                      id="field-singleProductPrice"
+                      type="text"
+                      value={form.singleProduct.price}
+                      onChange={(e) => setSingleProductField('price', e.target.value)}
+                      placeholder={t.pricePh}
+                      className={`brief-input ${errors.singleProductPrice ? 'error' : ''}`}
+                    />
+                    <ErrorText message={errors.singleProductPrice} />
+                  </div>
+
+                  <div>
+                    <FieldLabel optional t={t}>
+                      {t.discountPrice}
+                    </FieldLabel>
+                    <input
+                      type="text"
+                      value={form.singleProduct.discountPrice}
+                      onChange={(e) =>
+                        setSingleProductField('discountPrice', e.target.value)
+                      }
+                      placeholder={t.discountPricePh}
+                      className="brief-input"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <FieldLabel optional t={t}>
+                      {t.bundles}
+                    </FieldLabel>
+                    <input
+                      type="text"
+                      value={form.singleProduct.bundles}
+                      onChange={(e) => setSingleProductField('bundles', e.target.value)}
+                      placeholder={t.bundlesPh}
+                      className="brief-input"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <FieldLabel required t={t}>
+                      {t.description}
+                    </FieldLabel>
+                    <textarea
+                      id="field-singleProductDesc"
+                      rows={3}
+                      value={form.singleProduct.description}
+                      onChange={(e) =>
+                        setSingleProductField('description', e.target.value)
+                      }
+                      placeholder={t.descriptionPh}
+                      className={`brief-input resize-y ${errors.singleProductDesc ? 'error' : ''}`}
+                    />
+                    <ErrorText message={errors.singleProductDesc} />
+                  </div>
+
+                  <div>
+                    <FieldLabel optional t={t}>
+                      {t.features}
+                    </FieldLabel>
+                    <input
+                      type="text"
+                      value={form.singleProduct.features}
+                      onChange={(e) => setSingleProductField('features', e.target.value)}
+                      placeholder={t.featuresPh}
+                      className="brief-input"
+                    />
+                  </div>
+
+                  <div>
+                    <FieldLabel optional t={t}>
+                      {t.usp}
+                    </FieldLabel>
+                    <input
+                      type="text"
+                      value={form.singleProduct.usp}
+                      onChange={(e) => setSingleProductField('usp', e.target.value)}
+                      placeholder={t.uspPh}
+                      className="brief-input"
+                    />
+                  </div>
+                </div>
+
+                {/* Delivery Question */}
+                <div className="mt-7 rounded-2xl border border-slate-200 bg-slate-50/75 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#059669] shadow-sm border border-slate-200">
+                        <Truck className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-black text-[#0F172A]">
+                          {t.deliveryQuestion}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {[
+                        { val: 'yes', label: t.yes },
+                        { val: 'no', label: t.no },
+                      ].map((opt) => {
+                        const active = form.hasDelivery === opt.val
+                        return (
+                          <button
+                            key={opt.val}
+                            type="button"
+                            onClick={() => setField('hasDelivery', opt.val)}
+                            className={`cursor-pointer rounded-full border-2 px-5 py-2 text-xs font-extrabold transition ${
+                              active
+                                ? 'border-[#059669] bg-[#059669] text-white'
+                                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <AnimatePresence>
+                    {form.hasDelivery === 'yes' && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-5 grid gap-4 border-t border-slate-200/80 pt-5 md:grid-cols-2">
+                          <div className="md:col-span-2">
+                            <FieldLabel required t={t}>
+                              {t.deliveryCities}
+                            </FieldLabel>
+                            <input
+                              id="field-deliveryCities"
+                              type="text"
+                              value={form.deliveryCities}
+                              onChange={(e) => setField('deliveryCities', e.target.value)}
+                              placeholder={t.deliveryCitiesPh}
+                              className={`brief-input ${errors.deliveryCities ? 'error' : ''}`}
+                            />
+                            <ErrorText message={errors.deliveryCities} />
+                          </div>
+
+                          <div>
+                            <FieldLabel required t={t}>
+                              {t.deliveryCost}
+                            </FieldLabel>
+                            <input
+                              id="field-deliveryCost"
+                              type="text"
+                              value={form.deliveryCost}
+                              onChange={(e) => setField('deliveryCost', e.target.value)}
+                              placeholder={t.deliveryCostPh}
+                              className={`brief-input ${errors.deliveryCost ? 'error' : ''}`}
+                            />
+                            <ErrorText message={errors.deliveryCost} />
+                          </div>
+
+                          <div>
+                            <FieldLabel required t={t}>
+                              {t.deliveryDuration}
+                            </FieldLabel>
+                            <input
+                              id="field-deliveryDuration"
+                              type="text"
+                              value={form.deliveryDuration}
+                              onChange={(e) =>
+                                setField('deliveryDuration', e.target.value)
+                              }
+                              placeholder={t.deliveryDurationPh}
+                              className={`brief-input ${errors.deliveryDuration ? 'error' : ''}`}
+                            />
+                            <ErrorText message={errors.deliveryDuration} />
+                          </div>
+
+                          <div className="md:col-span-2" id="field-paymentMethods">
+                            <FieldLabel required t={t}>
+                              {t.paymentMethodsLabel}
+                            </FieldLabel>
+                            <div className="flex flex-wrap gap-2">
+                              {Object.entries(PAYMENT_LABELS).map(([key, label]) => {
+                                const selected = form.paymentMethods.includes(key)
+                                return (
+                                  <button
+                                    key={key}
+                                    type="button"
+                                    onClick={() => togglePayment(key)}
+                                    className={`inline-flex cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-xs font-extrabold transition ${
+                                      selected
+                                        ? 'border-[#059669] bg-[#ECFDF5] text-[#059669]'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`flex h-4 w-4 items-center justify-center rounded-full ${
+                                        selected
+                                          ? 'bg-[#059669] text-white'
+                                          : 'bg-slate-200'
+                                      }`}
+                                    >
+                                      {selected && (
+                                        <Check className="h-2.5 w-2.5 stroke-[3]" />
+                                      )}
+                                    </span>
+                                    {label}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                            <ErrorText message={errors.paymentMethods} />
+                            <input
+                              type="text"
+                              value={form.paymentNotes}
+                              onChange={(e) => setField('paymentNotes', e.target.value)}
+                              placeholder={t.paymentNotesPh}
+                              className="brief-input mt-3"
+                            />
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </SectionCard>
+            </motion.div>
+          )}
+
+          {includesServices && (
+            <motion.div
+              key="services-block"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25 }}
+            >
+              <SectionCard
+                id="sec-services"
+                number={includesProducts ? 'القسم 03 — الخدمات' : 'القسم 03'}
+                title={t.sServicesTitle}
+                desc={t.sServicesDesc}
+                icon={Briefcase}
+                accent="blue"
+              >
+                <div className="grid gap-5 md:grid-cols-2">
+                  <div className="md:col-span-2">
+                    <FieldLabel required t={t}>
+                      {t.serviceName}
+                    </FieldLabel>
+                    <input
+                      id="field-serviceName"
+                      type="text"
+                      value={form.serviceInfo.name}
+                      onChange={(e) => setServiceInfoField('name', e.target.value)}
+                      placeholder={t.serviceNamePh}
+                      className={`brief-input ${errors.serviceName ? 'error' : ''}`}
+                    />
+                    <ErrorText message={errors.serviceName} />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <FieldLabel required t={t}>
+                      {t.serviceDesc}
+                    </FieldLabel>
+                    <textarea
+                      id="field-serviceDesc"
+                      rows={3}
+                      value={form.serviceInfo.description}
+                      onChange={(e) =>
+                        setServiceInfoField('description', e.target.value)
+                      }
+                      placeholder={t.serviceDescPh}
+                      className={`brief-input resize-y ${errors.serviceDesc ? 'error' : ''}`}
+                    />
+                    <ErrorText message={errors.serviceDesc} />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <FieldLabel optional t={t}>
+                      {t.serviceFeatures}
+                    </FieldLabel>
+                    <input
+                      type="text"
+                      value={form.serviceInfo.features}
+                      onChange={(e) => setServiceInfoField('features', e.target.value)}
+                      placeholder={t.serviceFeaturesPh}
+                      className="brief-input"
+                    />
+                  </div>
+
+                  <div>
+                    <FieldLabel optional t={t}>
+                      {t.servicePrice}
+                    </FieldLabel>
+                    <input
+                      type="text"
+                      value={form.serviceInfo.price}
+                      onChange={(e) => setServiceInfoField('price', e.target.value)}
+                      placeholder={t.servicePricePh}
+                      className="brief-input"
+                    />
+                  </div>
+
+                  <div>
+                    <FieldLabel optional t={t}>
+                      {t.serviceAreas}
+                    </FieldLabel>
+                    <input
+                      type="text"
+                      value={form.serviceInfo.areas}
+                      onChange={(e) => setServiceInfoField('areas', e.target.value)}
+                      placeholder={t.serviceAreasPh}
+                      className="brief-input"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <FieldLabel optional t={t}>
+                      {t.serviceModeLabel}
+                    </FieldLabel>
+                    <div className="flex flex-wrap gap-2">
+                      {Object.entries(SERVICE_MODES).map(([key, label]) => {
+                        const active = form.serviceInfo.mode === key
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => setServiceInfoField('mode', key)}
+                            className={`cursor-pointer rounded-full border-2 px-4 py-2 text-xs font-extrabold transition ${
+                              active
+                                ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
+                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <FieldLabel optional t={t}>
+                      {t.serviceBookingLabel}
+                    </FieldLabel>
+                    <input
+                      type="text"
+                      value={form.serviceInfo.bookingMethod}
+                      onChange={(e) =>
+                        setServiceInfoField('bookingMethod', e.target.value)
+                      }
+                      placeholder={t.serviceBookingPh}
+                      className="brief-input"
+                    />
+                  </div>
+                </div>
+              </SectionCard>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Package-specific extras (BUSINESS & PRO) */}
+        <div className="rounded-[26px] border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="md:col-span-2">
+              <FieldLabel optional t={t}>
+                {t.landingGoal}
+              </FieldLabel>
+              <input
+                type="text"
+                value={form.landingGoal}
+                onChange={(e) => setField('landingGoal', e.target.value)}
+                placeholder={t.landingGoalPh}
+                className="brief-input"
+              />
+            </div>
+
+            {(selectedPackage === 'business' || selectedPackage === 'pro') && (
+              <>
+                <div className="md:col-span-2">
+                  <FieldLabel
+                    optional
+                    badge={`${pkg.name} • ${t.packageExtrasBadge}`}
+                    t={t}
+                  >
+                    {t.testimonialsLabel}
+                  </FieldLabel>
+                  <textarea
+                    rows={3}
+                    value={form.testimonials}
+                    onChange={(e) => setField('testimonials', e.target.value)}
+                    placeholder={t.testimonialsPh}
+                    className="brief-input resize-y"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <FieldLabel
+                    optional
+                    badge={`${pkg.name} • ${t.packageExtrasBadge}`}
+                    t={t}
+                  >
+                    {t.faqLabel}
+                  </FieldLabel>
+                  <textarea
+                    rows={3}
+                    value={form.faq}
+                    onChange={(e) => setField('faq', e.target.value)}
+                    placeholder={t.faqPh}
+                    className="brief-input resize-y"
+                  />
+                </div>
+              </>
+            )}
+
+            {selectedPackage === 'pro' && (
+              <div className="md:col-span-2">
+                <FieldLabel optional badge={`PRO • ${t.packageExtrasBadge}`} t={t}>
+                  {t.seoAnalyticsLabel}
+                </FieldLabel>
+                <input
+                  type="text"
+                  value={form.seoAnalytics}
+                  onChange={(e) => setField('seoAnalytics', e.target.value)}
+                  placeholder={t.seoAnalyticsPh}
+                  className="brief-input"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION 4: Images & Attachments */}
       <SectionCard
         id="sec-media"
-        number="SECTION 03"
+        number="القسم 04"
         title={t.s3Title}
         desc={t.s3Desc}
         icon={ImageIcon}
@@ -506,8 +886,6 @@ export default function BriefForm({
       >
         <MediaUploadZone
           t={t}
-          lang={lang}
-          selectedPackage={selectedPackage}
           form={form}
           setField={setField}
           logoFile={logoFile}
@@ -516,227 +894,45 @@ export default function BriefForm({
         />
       </SectionCard>
 
-      {/* SECTION 4: Delivery & Payment */}
+      {/* SECTION 5: 10 Color Palettes + Custom Colors + Links */}
       <SectionCard
-        id="sec-delivery"
-        number="SECTION 04"
-        title={t.s4Title}
-        desc={t.s4Desc}
-        icon={Truck}
-        accent="blue"
-      >
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="md:col-span-2">
-            <FieldLabel required t={t}>
-              {t.deliveryCities}
-            </FieldLabel>
-            <input
-              id="field-deliveryCities"
-              type="text"
-              value={form.deliveryCities}
-              onChange={(e) => setField('deliveryCities', e.target.value)}
-              placeholder={t.deliveryCitiesPh}
-              className={`brief-input ${errors.deliveryCities ? 'error' : ''}`}
-            />
-            <ErrorText message={errors.deliveryCities} />
-          </div>
-
-          <div className="md:col-span-2">
-            <FieldLabel required t={t}>
-              {t.deliveryCost}
-            </FieldLabel>
-            <input
-              id="field-deliveryCost"
-              type="text"
-              value={form.deliveryCost}
-              onChange={(e) => setField('deliveryCost', e.target.value)}
-              placeholder={t.deliveryCostPh}
-              className={`brief-input ${errors.deliveryCost ? 'error' : ''}`}
-            />
-            <ErrorText message={errors.deliveryCost} />
-          </div>
-
-          <div className="md:col-span-2" id="field-paymentMethods">
-            <FieldLabel required t={t}>
-              {t.paymentMethodsLabel}
-            </FieldLabel>
-            <div className="flex flex-wrap gap-2.5">
-              {Object.entries(t.paymentOptions).map(([key, label]) => {
-                const selected = form.paymentMethods.includes(key)
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => togglePayment(key)}
-                    className={`inline-flex cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-xs font-extrabold transition ${
-                      selected
-                        ? 'border-[#059669] bg-[#ECFDF5] text-[#059669]'
-                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                    }`}
-                  >
-                    <span
-                      className={`flex h-4 w-4 items-center justify-center rounded-full ${
-                        selected ? 'bg-[#059669] text-white' : 'bg-slate-200'
-                      }`}
-                    >
-                      {selected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
-                    </span>
-                    {label}
-                  </button>
-                )
-              })}
-            </div>
-            <ErrorText message={errors.paymentMethods} />
-
-            <input
-              type="text"
-              value={form.paymentNotes}
-              onChange={(e) => setField('paymentNotes', e.target.value)}
-              placeholder={t.paymentNotesPh}
-              className="brief-input mt-3"
-            />
-          </div>
-        </div>
-      </SectionCard>
-
-      {/* SECTION 5: Design Colors, Language & Links */}
-      <SectionCard
-        id="sec-design"
-        number="SECTION 05"
-        title={t.s5Title}
-        desc={t.s5Desc}
+        id="sec-colors"
+        number="القسم 05"
+        title={t.sColorsTitle}
+        desc={t.sColorsDesc}
         icon={Palette}
-        accent="red"
+        accent="green"
       >
-        <div className="space-y-6">
-          {/* Colors */}
+        <ColorSelector form={form} setField={setField} t={t} />
+
+        <div className="mt-7 grid gap-5 border-t border-slate-100 pt-6 md:grid-cols-2">
           <div>
             <FieldLabel optional t={t}>
-              {t.colorsLabel}
+              {t.socialLinks}
             </FieldLabel>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
-                <input
-                  type="color"
-                  value={form.primaryColor}
-                  onChange={(e) => setField('primaryColor', e.target.value)}
-                  className="h-11 w-14 cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
-                />
-                <div>
-                  <div className="text-xs font-bold text-[#0F172A]">{t.primaryColor}</div>
-                  <div className="font-mono text-xs text-slate-500" dir="ltr">
-                    {form.primaryColor.toUpperCase()}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
-                <input
-                  type="color"
-                  value={form.secondaryColor}
-                  onChange={(e) => setField('secondaryColor', e.target.value)}
-                  className="h-11 w-14 cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
-                />
-                <div>
-                  <div className="text-xs font-bold text-[#0F172A]">{t.secondaryColor}</div>
-                  <div className="font-mono text-xs text-slate-500" dir="ltr">
-                    {form.secondaryColor.toUpperCase()}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold text-slate-500">{t.presetLabel}</span>
-              {COLOR_PRESETS.map((preset) => (
-                <button
-                  key={preset.name}
-                  type="button"
-                  onClick={() => {
-                    setField('primaryColor', preset.primary)
-                    setField('secondaryColor', preset.secondary)
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-slate-400"
-                >
-                  <span
-                    className="h-3 w-3 rounded-full"
-                    style={{ backgroundColor: preset.primary }}
-                  />
-                  <span
-                    className="h-3 w-3 rounded-full"
-                    style={{ backgroundColor: preset.secondary }}
-                  />
-                  <span>{preset.name}</span>
-                </button>
-              ))}
-            </div>
-
-            <input
-              type="text"
-              value={form.colorNotes}
-              onChange={(e) => setField('colorNotes', e.target.value)}
-              placeholder={t.colorNotesPh}
-              className="brief-input mt-3"
+            <textarea
+              rows={4}
+              value={form.socialLinks}
+              onChange={(e) => setField('socialLinks', e.target.value)}
+              placeholder={t.socialLinksPh}
+              className="brief-input resize-y"
             />
           </div>
 
-          {/* Site Language */}
           <div>
             <FieldLabel optional t={t}>
-              {t.siteLanguageLabel}
+              {t.designReferences}
             </FieldLabel>
-            <div className="flex flex-wrap gap-2.5">
-              {Object.entries(t.siteLanguages).map(([key, label]) => {
-                const active = form.siteLanguage === key
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setField('siteLanguage', key)}
-                    className={`cursor-pointer rounded-full border-2 px-4 py-2 text-xs font-extrabold transition ${
-                      active
-                        ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
-                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                )
-              })}
-            </div>
+            <textarea
+              rows={4}
+              value={form.designReferences}
+              onChange={(e) => setField('designReferences', e.target.value)}
+              placeholder={t.designReferencesPh}
+              className="brief-input resize-y"
+            />
           </div>
 
-          {/* Social Links & References */}
-          <div className="grid gap-5 md:grid-cols-2">
-            <div>
-              <FieldLabel optional t={t}>
-                {t.socialLinks}
-              </FieldLabel>
-              <textarea
-                rows={4}
-                value={form.socialLinks}
-                onChange={(e) => setField('socialLinks', e.target.value)}
-                placeholder={t.socialLinksPh}
-                className="brief-input resize-y"
-              />
-            </div>
-
-            <div>
-              <FieldLabel optional t={t}>
-                {t.designReferences}
-              </FieldLabel>
-              <textarea
-                rows={4}
-                value={form.designReferences}
-                onChange={(e) => setField('designReferences', e.target.value)}
-                placeholder={t.designReferencesPh}
-                className="brief-input resize-y"
-              />
-            </div>
-          </div>
-
-          {/* Extra Notes */}
-          <div>
+          <div className="md:col-span-2">
             <FieldLabel optional t={t}>
               {t.extraNotes}
             </FieldLabel>
@@ -751,43 +947,49 @@ export default function BriefForm({
         </div>
       </SectionCard>
 
-      {/* FINAL SUBMIT ACTION BAR */}
+      {/* FINAL SUBMIT BAR */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
-        className="relative overflow-hidden rounded-[30px] border border-[#059669]/25 bg-[#0F172A] p-6 text-white shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] sm:p-9"
+        className="relative overflow-hidden rounded-[30px] border border-[#059669]/30 bg-[#064E3B] p-6 text-white shadow-[0_24px_60px_-20px_rgba(6,78,59,0.45)] sm:p-9"
       >
-        <div className="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-[#059669]/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-12 left-10 h-36 w-36 rounded-full bg-[#2563EB]/25 blur-3xl" />
-        <div className="pointer-events-none absolute top-4 left-1/3 h-20 w-20 rounded-full bg-[#DC2626]/20 blur-2xl" />
+        <div className="pointer-events-none absolute -top-12 -right-12 h-44 w-44 rounded-full bg-[#10B981]/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-12 left-10 h-40 w-40 rounded-full bg-[#34D399]/20 blur-3xl" />
 
         <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-lg">
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-white">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: pkgAccentColor }}
-              />
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold text-white">
+              <span className="h-2 w-2 rounded-full bg-[#6EE7B7]" />
               <span>
                 {t.selectedBadge}: {pkg.name} — {pkg.price} {t.currency}
               </span>
             </div>
             <h3 className="text-xl font-black sm:text-2xl">{t.readyToSendTitle}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">
+            <p className="mt-2 text-sm leading-relaxed text-emerald-100/90">
               {t.readyToSendDesc}
             </p>
             <p className="mt-2 text-xs font-semibold text-[#6EE7B7]">
-              {t.submitSubNote}
+              {uploadStatusText || t.submitSubNote}
             </p>
           </div>
 
           <button
             type="submit"
-            className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[#059669] px-7 py-4 text-sm font-black text-white shadow-[0_14px_34px_-10px_rgba(16,185,129,0.65)] transition-all hover:-translate-y-0.5 hover:bg-[#10B981] sm:w-auto sm:text-base"
+            disabled={isSubmitting}
+            className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[#10B981] px-7 py-4 text-sm font-black text-[#064E3B] shadow-[0_14px_34px_-10px_rgba(16,185,129,0.7)] transition-all hover:-translate-y-0.5 hover:bg-[#34D399] disabled:cursor-wait disabled:opacity-80 sm:w-auto sm:text-base"
           >
-            <MessageCircle className="h-5 w-5" />
-            <span>{t.submitBtn}</span>
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin" />
+                <span>{t.submittingBtn}</span>
+              </>
+            ) : (
+              <>
+                <MessageCircle className="h-5 w-5" />
+                <span>{t.submitBtn}</span>
+              </>
+            )}
           </button>
         </div>
       </motion.div>

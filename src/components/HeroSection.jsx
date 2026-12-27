@@ -23,7 +23,7 @@ const stepStyles = {
   },
 }
 
-export default function HeroSection({ lang, t }) {
+export default function HeroSection({ t }) {
   return (
     <section id="top" className="relative overflow-hidden border-b border-slate-200/70 bg-white">
       {/* Subtle Explainer Grid Backdrop */}
@@ -39,14 +39,14 @@ export default function HeroSection({ lang, t }) {
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6"
           >
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#059669]/20 bg-[#ECFDF5] px-3.5 py-1.5 text-xs font-bold text-[#059669]">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#10B981]/25 bg-[#ECFDF5] px-3.5 py-1.5 text-xs font-bold text-[#059669]">
               <Sparkles className="h-3.5 w-3.5" />
               <span>{t.heroBadge}</span>
             </div>
 
             <h1 className="text-3xl font-black leading-[1.2] tracking-tight text-[#0F172A] sm:text-5xl lg:text-[52px]">
               {t.heroTitleTop}{' '}
-              <span className="relative inline-block text-[#2563EB]">
+              <span className="relative inline-block text-[#059669]">
                 {t.heroTitleAccent}
                 <svg
                   viewBox="0 0 280 14"
@@ -56,10 +56,10 @@ export default function HeroSection({ lang, t }) {
                 >
                   <path
                     d="M3 10C68 3 195 2 277 9"
-                    stroke="#DC2626"
+                    stroke="#10B981"
                     strokeWidth="4"
                     strokeLinecap="round"
-                    strokeOpacity="0.85"
+                    strokeOpacity="0.8"
                   />
                 </svg>
               </span>
@@ -69,26 +69,26 @@ export default function HeroSection({ lang, t }) {
               {t.heroDesc}
             </p>
 
-            {/* Tri-color quick highlights */}
+            {/* Quick highlights */}
             <div className="mt-6 flex flex-wrap items-center gap-2.5 text-xs font-bold">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2563EB]/20 bg-[#EFF6FF] px-3 py-1 text-[#2563EB]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-                {lang === 'ar' ? 'تصميم مخصص وسريع للهاتف' : 'Design mobile ultra-rapide'}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/25 bg-[#ECFDF5] px-3 py-1 text-[#059669]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                باللهجة المغربية فقط
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DC2626]/20 bg-[#FEF2F2] px-3 py-1 text-[#DC2626]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
-                {lang === 'ar' ? '3 باقات واضحة: BASIC / BUSINESS / PRO' : '3 packs : BASIC / BUSINESS / PRO'}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#064E3B]/20 bg-emerald-50/70 px-3 py-1 text-[#064E3B]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#064E3B]" />
+                3 باقات: BASIC / BUSINESS / PRO
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#059669]/20 bg-[#ECFDF5] px-3 py-1 text-[#059669]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-slate-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
-                {lang === 'ar' ? 'طلب فوري عبر واتساب' : 'Commande directe WhatsApp'}
+                حفظ آمن + واتساب مباشر
               </span>
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <a
                 href="#service-selector"
-                className="inline-flex items-center gap-2.5 rounded-2xl bg-[#0F172A] px-6 py-3.5 text-sm font-extrabold text-white shadow-[0_14px_30px_-10px_rgba(15,23,42,0.45)] transition-all hover:-translate-y-0.5 hover:bg-[#2563EB]"
+                className="inline-flex items-center gap-2.5 rounded-2xl bg-[#064E3B] px-6 py-3.5 text-sm font-extrabold text-white shadow-[0_14px_30px_-10px_rgba(6,78,59,0.45)] transition-all hover:-translate-y-0.5 hover:bg-[#059669]"
               >
                 <span>{t.heroCtaPrimary}</span>
                 <ArrowDown className="h-4 w-4" />
@@ -104,7 +104,7 @@ export default function HeroSection({ lang, t }) {
 
           {/* Motion Graphic Explainer Column */}
           <div className="lg:col-span-6">
-            <ExplainerGraphic lang={lang} />
+            <ExplainerGraphic lang="ar" />
           </div>
         </div>
 

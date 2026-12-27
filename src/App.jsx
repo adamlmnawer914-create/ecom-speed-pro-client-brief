@@ -6,10 +6,11 @@ import ServiceSelector from './components/ServiceSelector'
 import BriefForm from './components/BriefForm'
 import ReviewModal from './components/ReviewModal'
 import Footer from './components/Footer'
+import AdminDashboard from './components/AdminDashboard'
 import { translations } from './data/translations'
-import { buildWhatsAppMessage } from './utils/whatsapp'
+import { buildWhatsAppMessage, getWhatsAppUrl } from './utils/whatsapp'
 
-const STORAGE_KEY = 'ecom-speed-pro-landing-pages-v2'
+const STORAGE_KEY = 'ecom-speed-pro-landing-pages-v3'
 
 const createInitialForm = () => ({
   fullName: '',
@@ -23,35 +24,73 @@ const createInitialForm = () => ({
     discountPrice: '',
     bundles: '',
     description: '',
+    features: '',
     usp: '',
+  },
+  hasDelivery: 'yes',
+  deliveryCities: '',
+  deliveryCost: '',
+  deliveryDuration: '',
+  paymentMethods: ['cod'],
+  paymentNotes: '',
+  serviceInfo: {
+    name: '',
+    description: '',
+    features: '',
+    price: '',
+    areas: '',
+    mode: 'online',
+    bookingMethod: '',
   },
   landingGoal: '',
   testimonials: '',
   faq: '',
   seoAnalytics: '',
-  deliveryCities: '',
-  deliveryCost: '',
-  paymentMethods: ['cod'],
-  paymentNotes: '',
-  primaryColor: '#2563EB',
-  secondaryColor: '#059669',
+  selectedColorPreset: 'mint-white',
+  selectedColorPresetName: 'الأخضر النعناعي والأبيض',
+  selectedColorPresetSwatches: ['#10B981', '#FFFFFF'],
+  useCustomColors: false,
+  customColorNames: '',
+  customHexCodes: [],
   colorNotes: '',
-  siteLanguage: 'ar',
   socialLinks: '',
   designReferences: '',
   mediaLink: '',
   extraNotes: '',
 })
 
-export default function App() {
-  const [lang, setLang] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
-      return saved.lang === 'fr' ? 'fr' : 'ar'
-    } catch {
-      return 'ar'
-    }
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(new Error('تعذر قراءة الملف'))
+    reader.readAsDataURL(file)
   })
+}
+
+async function uploadSingleFile(file, kind) {
+  const base64 = await fileToBase64(file)
+  const res = await fetch('/api/upload', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fileName: file.name,
+      contentType: file.type || 'image/png',
+      kind,
+      base64,
+    }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new Error(data.error || `تعذر رفع الملف: ${file.name}`)
+  }
+  return data
+}
+
+export default function App() {
+  const [route, setRoute] = useState(() =>
+    window.location.pathname.startsWith('/admin') ? 'admin' : 'home'
+  )
 
   const [selectedPackage, setSelectedPackage] = useState(() => {
     try {
@@ -64,16 +103,32 @@ export default function App() {
     }
   })
 
+  const [activityType, setActivityType] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+      return ['products', 'services', 'both'].includes(saved.activityType)
+        ? saved.activityType
+        : 'products'
+    } catch {
+      return 'products'
+    }
+  })
+
   const [form, setForm] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
       if (saved.form) {
+        const init = createInitialForm()
         return {
-          ...createInitialForm(),
+          ...init,
           ...saved.form,
           singleProduct: {
-            ...createInitialForm().singleProduct,
+            ...init.singleProduct,
             ...(saved.form.singleProduct || {}),
+          },
+          serviceInfo: {
+            ...init.serviceInfo,
+            ...(saved.form.serviceInfo || {}),
           },
         }
       }
@@ -87,47 +142,86 @@ export default function App() {
   const [productImages, setProductImages] = useState([])
   const [errors, setErrors] = useState({})
   const [hasValidationAlert, setHasValidationAlert] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [uploadStatusText, setUploadStatusText] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
-  const savedTime = true
+  const [savedOrderCode, setSavedOrderCode] = useState('')
 
-  const t = translations[lang]
+  const t = translations.ar
 
-  // Apply RTL/LTR and lang on document root
+  // Keep Arabic RTL permanently across client brief & admin dashboard
   useEffect(() => {
-    document.documentElement.lang = lang
-    document.documentElement.dir = t.dir
-  }, [lang, t.dir])
+    document.documentElement.lang = 'ar'
+    document.documentElement.dir = 'rtl'
+  }, [])
 
-  // Autosave draft text fields to localStorage
+  // Handle browser back/forward for /admin
+  useEffect(() => {
+    const onPop = () => {
+      setRoute(window.location.pathname.startsWith('/admin') ? 'admin' : 'home')
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  const navigate = (nextRoute) => {
+    const path = nextRoute === 'admin' ? '/admin' : '/'
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path)
+    }
+    setRoute(nextRoute)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // Autosave draft text fields locally
   useEffect(() => {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ lang, selectedPackage, form })
+        JSON.stringify({ selectedPackage, activityType, form })
       )
     } catch {
       // ignore quota errors
     }
-  }, [lang, selectedPackage, form])
+  }, [selectedPackage, activityType, form])
 
-  // Calculate live completion percentage
   const progress = useMemo(() => {
+    const includesProducts = activityType === 'products' || activityType === 'both'
+    const includesServices = activityType === 'services' || activityType === 'both'
     const checks = [
       form.fullName.trim().length > 1,
       form.businessName.trim().length > 1,
-      form.whatsapp.trim().length >= 6,
-      form.singleProduct.name.trim().length > 1,
-      form.singleProduct.price.trim().length > 0,
-      form.singleProduct.description.trim().length > 3,
-      form.deliveryCities.trim().length > 1,
-      form.deliveryCost.trim().length > 0,
-      form.paymentMethods.length > 0,
-      form.socialLinks.trim().length > 2 || form.designReferences.trim().length > 2,
+      form.whatsapp.replace(/\D/g, '').length >= 7,
+      Boolean(form.selectedColorPreset) ||
+        Boolean(form.customColorNames.trim()) ||
+        form.customHexCodes.length > 0,
       productImages.length > 0 || form.mediaLink.trim().length > 5 || !!logoFile,
     ]
+    if (includesProducts) {
+      checks.push(
+        form.singleProduct.name.trim().length > 1,
+        form.singleProduct.price.trim().length > 0,
+        form.singleProduct.description.trim().length > 3
+      )
+      if (form.hasDelivery === 'yes') {
+        checks.push(
+          form.deliveryCities.trim().length > 1,
+          form.deliveryCost.trim().length > 0,
+          form.deliveryDuration.trim().length > 0,
+          form.paymentMethods.length > 0
+        )
+      }
+    }
+    if (includesServices) {
+      checks.push(
+        form.serviceInfo.name.trim().length > 1,
+        form.serviceInfo.description.trim().length > 3
+      )
+    }
     const done = checks.filter(Boolean).length
     return Math.round((done / checks.length) * 100)
-  }, [form, productImages.length, logoFile])
+  }, [form, activityType, productImages.length, logoFile])
 
   const setField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -135,6 +229,7 @@ export default function App() {
       setErrors((prev) => ({ ...prev, [key]: undefined }))
     }
     setHasValidationAlert(false)
+    setSubmitError('')
   }
 
   const setSingleProductField = (key, value) => {
@@ -151,6 +246,23 @@ export default function App() {
       setErrors((prev) => ({ ...prev, [errMap[key]]: undefined }))
     }
     setHasValidationAlert(false)
+    setSubmitError('')
+  }
+
+  const setServiceInfoField = (key, value) => {
+    setForm((prev) => ({
+      ...prev,
+      serviceInfo: { ...prev.serviceInfo, [key]: value },
+    }))
+    const errMap = {
+      name: 'serviceName',
+      description: 'serviceDesc',
+    }
+    if (errMap[key] && errors[errMap[key]]) {
+      setErrors((prev) => ({ ...prev, [errMap[key]]: undefined }))
+    }
+    setHasValidationAlert(false)
+    setSubmitError('')
   }
 
   const togglePayment = (key) => {
@@ -171,30 +283,46 @@ export default function App() {
 
   const validate = () => {
     const next = {}
+    const includesProducts = activityType === 'products' || activityType === 'both'
+    const includesServices = activityType === 'services' || activityType === 'both'
+
     if (!form.fullName.trim()) next.fullName = t.errors.fullName
     if (!form.businessName.trim()) next.businessName = t.errors.businessName
     if (form.whatsapp.replace(/\D/g, '').length < 7) next.whatsapp = t.errors.whatsapp
-    if (!form.singleProduct.name.trim()) {
-      next.singleProductName = t.errors.singleProductName
+
+    if (includesProducts) {
+      if (!form.singleProduct.name.trim()) {
+        next.singleProductName = t.errors.singleProductName
+      }
+      if (!form.singleProduct.price.trim()) {
+        next.singleProductPrice = t.errors.singleProductPrice
+      }
+      if (!form.singleProduct.description.trim()) {
+        next.singleProductDesc = t.errors.singleProductDesc
+      }
+      if (form.hasDelivery === 'yes') {
+        if (!form.deliveryCities.trim()) next.deliveryCities = t.errors.deliveryCities
+        if (!form.deliveryCost.trim()) next.deliveryCost = t.errors.deliveryCost
+        if (!form.deliveryDuration.trim()) next.deliveryDuration = t.errors.deliveryDuration
+        if (!form.paymentMethods.length) next.paymentMethods = t.errors.paymentMethods
+      }
     }
-    if (!form.singleProduct.price.trim()) {
-      next.singleProductPrice = t.errors.singleProductPrice
+
+    if (includesServices) {
+      if (!form.serviceInfo.name.trim()) next.serviceName = t.errors.serviceName
+      if (!form.serviceInfo.description.trim()) next.serviceDesc = t.errors.serviceDesc
     }
-    if (!form.singleProduct.description.trim()) {
-      next.singleProductDesc = t.errors.singleProductDesc
-    }
-    if (!form.deliveryCities.trim()) next.deliveryCities = t.errors.deliveryCities
-    if (!form.deliveryCost.trim()) next.deliveryCost = t.errors.deliveryCost
-    if (!form.paymentMethods.length) next.paymentMethods = t.errors.paymentMethods
+
     return next
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     const nextErrors = validate()
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
       setHasValidationAlert(true)
+      setSubmitError('')
       const firstKey = Object.keys(nextErrors)[0]
       const targetEl = document.getElementById(`field-${firstKey}`)
       if (targetEl) {
@@ -203,9 +331,74 @@ export default function App() {
       }
       return
     }
+
     setErrors({})
     setHasValidationAlert(false)
-    setModalOpen(true)
+    setSubmitError('')
+    setIsSubmitting(true)
+
+    try {
+      const uploadedAttachments = []
+      const totalFiles = (logoFile ? 1 : 0) + productImages.length
+      let doneFiles = 0
+
+      if (logoFile) {
+        setUploadStatusText(`جاري رفع الشعار (${doneFiles + 1}/${totalFiles})...`)
+        const att = await uploadSingleFile(logoFile, 'logo')
+        uploadedAttachments.push(att)
+        doneFiles += 1
+      }
+
+      for (const img of productImages) {
+        setUploadStatusText(`جاري رفع الصور (${doneFiles + 1}/${totalFiles})...`)
+        const kind = activityType === 'services' ? 'service' : 'product'
+        const att = await uploadSingleFile(img.file, kind)
+        uploadedAttachments.push(att)
+        doneFiles += 1
+      }
+
+      setUploadStatusText('جاري حفظ الطلب في قاعدة البيانات...')
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          selectedPackage,
+          activityType,
+          form,
+          attachments: uploadedAttachments,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data.error || 'تعذر حفظ الطلب في قاعدة البيانات.')
+      }
+
+      const code = data.orderCode || ''
+      setSavedOrderCode(code)
+      setUploadStatusText('')
+
+      // Build structured message with reference code & open WhatsApp
+      const waMsg = buildWhatsAppMessage({
+        form,
+        selectedPackage,
+        activityType,
+        orderCode: code,
+        logoFile,
+        productImages,
+      })
+
+      setModalOpen(true)
+      try {
+        window.open(getWhatsAppUrl(waMsg), '_blank', 'noopener,noreferrer')
+      } catch {
+        // user can click the button in the modal if popup blocked
+      }
+    } catch (err) {
+      setSubmitError(err?.message || 'حدث خطأ أثناء إرسال الطلب، يرجى المحاولة مجدداً.')
+      setUploadStatusText('')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const handleReset = () => {
@@ -218,6 +411,8 @@ export default function App() {
     setProductImages([])
     setErrors({})
     setHasValidationAlert(false)
+    setSubmitError('')
+    setSavedOrderCode('')
     localStorage.removeItem(STORAGE_KEY)
   }
 
@@ -226,22 +421,34 @@ export default function App() {
       buildWhatsAppMessage({
         form,
         selectedPackage,
-        lang,
+        activityType,
+        orderCode: savedOrderCode,
         logoFile,
         productImages,
       }),
-    [form, selectedPackage, lang, logoFile, productImages]
+    [form, selectedPackage, activityType, savedOrderCode, logoFile, productImages]
   )
+
+  if (route === 'admin') {
+    return (
+      <MotionConfig reducedMotion="user">
+        <AdminDashboard onBackHome={() => navigate('home')} />
+      </MotionConfig>
+    )
+  }
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#F6F9FC] text-[#0F172A]">
-        <Navbar lang={lang} setLang={setLang} t={t} progress={progress} />
+      <div className="min-h-screen bg-[#F6FBF9] text-[#0F172A]">
+        <Navbar
+          t={t}
+          progress={progress}
+          onGoAdmin={() => navigate('admin')}
+        />
 
         <main>
-          <HeroSection lang={lang} t={t} />
+          <HeroSection t={t} />
 
-          {/* Wider container for 3-column Packages grid */}
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <ServiceSelector
               selectedPackage={selectedPackage}
@@ -257,11 +464,17 @@ export default function App() {
           <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             <BriefForm
               t={t}
-              lang={lang}
               selectedPackage={selectedPackage}
+              activityType={activityType}
+              setActivityType={(next) => {
+                setActivityType(next)
+                setErrors({})
+                setHasValidationAlert(false)
+              }}
               form={form}
               setField={setField}
               setSingleProductField={setSingleProductField}
+              setServiceInfoField={setServiceInfoField}
               togglePayment={togglePayment}
               logoFile={logoFile}
               setLogoFile={setLogoFile}
@@ -269,9 +482,11 @@ export default function App() {
               setProductImages={setProductImages}
               errors={errors}
               hasValidationAlert={hasValidationAlert}
+              submitError={submitError}
+              isSubmitting={isSubmitting}
+              uploadStatusText={uploadStatusText}
               onSubmit={handleSubmit}
               onReset={handleReset}
-              savedTime={savedTime}
             />
           </div>
         </main>
@@ -282,12 +497,8 @@ export default function App() {
           open={modalOpen}
           onClose={() => setModalOpen(false)}
           message={formattedMessage}
+          orderCode={savedOrderCode}
           t={t}
-          lang={lang}
-          form={form}
-          selectedPackage={selectedPackage}
-          logoFile={logoFile}
-          productImages={productImages}
         />
       </div>
     </MotionConfig>

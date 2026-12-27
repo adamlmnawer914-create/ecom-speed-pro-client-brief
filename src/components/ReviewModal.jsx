@@ -1,36 +1,24 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import JSZip from 'jszip'
 import {
   Check,
+  CheckCircle2,
   Copy,
-  Download,
   ExternalLink,
-  Image as ImageIcon,
-  Loader2,
   MessageCircle,
   X,
 } from 'lucide-react'
-import {
-  buildMediaCaption,
-  getWhatsAppUrl,
-  WHATSAPP_DISPLAY,
-} from '../utils/whatsapp'
+import { getWhatsAppUrl, WHATSAPP_DISPLAY } from '../utils/whatsapp'
 
 export default function ReviewModal({
   open,
   onClose,
   message,
+  orderCode,
   t,
-  lang,
-  form,
-  selectedPackage,
-  logoFile,
-  productImages,
 }) {
   const [copied, setCopied] = useState(false)
-  const [isZipping, setIsZipping] = useState(false)
-  const hasMedia = productImages.length > 0 || !!logoFile
+  const [copiedCode, setCopiedCode] = useState(false)
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(message)
@@ -38,55 +26,15 @@ export default function ReviewModal({
     setTimeout(() => setCopied(false), 2400)
   }
 
+  const handleCopyCode = async () => {
+    if (!orderCode) return
+    await navigator.clipboard.writeText(orderCode)
+    setCopiedCode(true)
+    setTimeout(() => setCopiedCode(false), 2000)
+  }
+
   const handleOpenWhatsApp = () => {
     window.open(getWhatsAppUrl(message), '_blank', 'noopener,noreferrer')
-  }
-
-  const handleOpenMediaWhatsApp = () => {
-    const caption = buildMediaCaption({
-      form,
-      selectedPackage,
-      lang,
-      logoFile,
-      productImages,
-    })
-    window.open(getWhatsAppUrl(caption), '_blank', 'noopener,noreferrer')
-  }
-
-  const handleZip = async () => {
-    if (!hasMedia) return
-    setIsZipping(true)
-    try {
-      const zip = new JSZip()
-      const brandSlug = (form.businessName || form.fullName || 'ecom-speed-pro-lp')
-        .trim()
-        .replace(/[^\p{L}\p{N}_-]+/gu, '-')
-
-      if (logoFile) {
-        zip.file(`01-LOGO/${logoFile.name}`, logoFile)
-      }
-      productImages.forEach((item, idx) => {
-        zip.file(
-          `02-PRODUCT-PHOTOS/${String(idx + 1).padStart(2, '0')}-${item.file.name}`,
-          item.file
-        )
-      })
-      zip.file(
-        'INFO.txt',
-        buildMediaCaption({ form, selectedPackage, lang, logoFile, productImages })
-      )
-      const blob = await zip.generateAsync({ type: 'blob' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${brandSlug}-MEDIA.zip`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-    } finally {
-      setIsZipping(false)
-    }
   }
 
   return (
@@ -96,7 +44,7 @@ export default function ReviewModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#064E3B]/55 p-4 backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div
@@ -105,106 +53,96 @@ export default function ReviewModal({
             exit={{ opacity: 0, scale: 0.96, y: 14 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border border-emerald-200 bg-white shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
-              <div>
-                <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#059669]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
-                  {WHATSAPP_DISPLAY}
+            <div className="flex items-start justify-between gap-4 border-b border-emerald-100 bg-[#ECFDF5]/60 px-6 py-5">
+              <div className="flex items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#059669] text-white shadow-sm">
+                  <CheckCircle2 className="h-6 w-6" />
                 </div>
-                <h3 className="text-lg font-black text-[#0F172A] sm:text-xl">
-                  {t.modalTitle}
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500">{t.modalSubtitle}</p>
+                <div>
+                  <h3 className="text-lg font-black text-[#064E3B] sm:text-xl">
+                    {t.modalTitle}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-emerald-900/75">
+                    {t.modalSubtitle}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-[#0F172A]"
-                aria-label="Close"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-emerald-200 bg-white text-slate-500 transition hover:text-[#064E3B]"
+                aria-label="إغلاق"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Scrollable Body */}
+            {/* Body */}
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-              {/* Step 1: Text Brief */}
-              <div>
-                <div className="mb-2 flex items-center gap-2 text-xs font-extrabold text-[#059669]">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#059669] text-[10px] text-white">
-                    1
-                  </span>
-                  {t.modalStep1}
-                </div>
-                <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-slate-200 bg-slate-50 p-4 font-sans text-xs leading-relaxed text-slate-800">
-                  {message}
-                </pre>
-
-                <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={handleOpenWhatsApp}
-                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#059669] px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_12px_28px_-10px_rgba(5,150,105,0.6)] transition hover:bg-[#047857]"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    <span>{t.modalOpenWa}</span>
-                    <ExternalLink className="h-3.5 w-3.5 opacity-80" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCopy}
-                    className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
-                  >
-                    {copied ? (
-                      <Check className="h-4 w-4 text-[#059669]" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                    <span>{copied ? t.copiedBtn : t.modalCopyMsg}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Step 2: Separate Images & Logo Sending */}
-              <div className="rounded-2xl border border-[#DC2626]/20 bg-[#FEF2F2]/60 p-4">
-                <div className="mb-1.5 flex items-center gap-2 text-xs font-extrabold text-[#DC2626]">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#DC2626] text-[10px] text-white">
-                    2
-                  </span>
-                  {t.modalStep2}
-                </div>
-                <p className="text-xs leading-relaxed text-slate-600">
-                  {hasMedia ? t.modalStep2DescWithFiles : t.modalStep2DescNoFiles}
-                </p>
-
-                <div className="mt-3 flex flex-wrap gap-2.5">
-                  {hasMedia && (
-                    <button
-                      type="button"
-                      onClick={handleZip}
-                      disabled={isZipping}
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#1D4ED8] disabled:opacity-60"
+              {orderCode && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#10B981]/30 bg-[#ECFDF5] px-4 py-3.5">
+                  <div>
+                    <div className="text-[11px] font-bold text-[#059669]">
+                      {t.modalRefLabel}
+                    </div>
+                    <div
+                      className="font-mono text-xl font-black tracking-wider text-[#064E3B]"
+                      dir="ltr"
                     >
-                      {isZipping ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Download className="h-3.5 w-3.5" />
-                      )}
-                      <span>{t.downloadZipBtn}</span>
-                    </button>
-                  )}
+                      {orderCode}
+                    </div>
+                  </div>
                   <button
                     type="button"
-                    onClick={handleOpenMediaWhatsApp}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#059669]/30 bg-white px-4 py-2.5 text-xs font-extrabold text-[#059669] transition hover:bg-[#ECFDF5]"
+                    onClick={handleCopyCode}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#059669]/25 bg-white px-3.5 py-2 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50"
                   >
-                    <ImageIcon className="h-3.5 w-3.5" />
-                    <span>{t.openWaImagesBtn}</span>
+                    {copiedCode ? (
+                      <Check className="h-3.5 w-3.5 text-[#059669]" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>{copiedCode ? 'تم النسخ' : 'نسخ الرقم'}</span>
                   </button>
                 </div>
+              )}
+
+              <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-slate-200 bg-slate-50 p-4 font-sans text-xs leading-relaxed text-slate-800">
+                {message}
+              </pre>
+
+              <p className="rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-slate-600">
+                {t.modalNote}
+              </p>
+
+              <div className="flex flex-col gap-2.5 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={handleOpenWhatsApp}
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#059669] px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_12px_28px_-10px_rgba(5,150,105,0.6)] transition hover:bg-[#047857]"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  <span>{t.modalOpenWa}</span>
+                  <ExternalLink className="h-3.5 w-3.5 opacity-80" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4 text-[#059669]" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                  <span>{copied ? t.copiedBtn : t.modalCopyMsg}</span>
+                </button>
+              </div>
+              <div className="text-center text-[11px] font-semibold text-slate-400" dir="ltr">
+                WhatsApp: {WHATSAPP_DISPLAY}
               </div>
             </div>
 

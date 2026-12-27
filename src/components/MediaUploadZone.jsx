@@ -2,17 +2,14 @@ import { useRef, useState } from 'react'
 import JSZip from 'jszip'
 import {
   Check,
-  Copy,
   Download,
   ImagePlus,
   Link2,
   Loader2,
-  MessageCircle,
   Trash2,
   UploadCloud,
   X,
 } from 'lucide-react'
-import { buildMediaCaption, getWhatsAppUrl } from '../utils/whatsapp'
 
 function formatBytes(bytes) {
   if (!bytes) return '0 KB'
@@ -22,8 +19,6 @@ function formatBytes(bytes) {
 
 export default function MediaUploadZone({
   t,
-  lang,
-  selectedPackage,
   form,
   setField,
   logoFile,
@@ -34,12 +29,12 @@ export default function MediaUploadZone({
   const [isDragging, setIsDragging] = useState(false)
   const [isZipping, setIsZipping] = useState(false)
   const [zipDone, setZipDone] = useState(false)
-  const [copiedCaption, setCopiedCaption] = useState(false)
 
   const handleFiles = (fileList) => {
-    const incoming = Array.from(fileList || []).filter((file) =>
-      file.type.startsWith('image/')
-    )
+    const incoming = Array.from(fileList || []).filter((file) => {
+      if (!file.type.startsWith('image/')) return false
+      return file.size <= 4 * 1024 * 1024
+    })
     if (!incoming.length) return
 
     const mapped = incoming.map((file) => ({
@@ -83,21 +78,10 @@ export default function MediaUploadZone({
       if (logoFile) {
         zip.file(`01-LOGO/${logoFile.name}`, logoFile)
       }
-
       productImages.forEach((item, idx) => {
         const padded = String(idx + 1).padStart(2, '0')
-        zip.file(`02-PRODUCT-PHOTOS/${padded}-${item.file.name}`, item.file)
+        zip.file(`02-MEDIA/${padded}-${item.file.name}`, item.file)
       })
-
-      const readme = buildMediaCaption({
-        form,
-        selectedPackage,
-        lang,
-        logoFile,
-        productImages,
-      })
-      zip.file('INFO.txt', readme)
-
       const blob = await zip.generateAsync({ type: 'blob' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -113,57 +97,18 @@ export default function MediaUploadZone({
     }
   }
 
-  const handleCopyCaption = async () => {
-    const text = buildMediaCaption({
-      form,
-      selectedPackage,
-      lang,
-      logoFile,
-      productImages,
-    })
-    await navigator.clipboard.writeText(text)
-    setCopiedCaption(true)
-    setTimeout(() => setCopiedCaption(false), 2400)
-  }
-
-  const handleOpenWhatsAppImages = () => {
-    const text = buildMediaCaption({
-      form,
-      selectedPackage,
-      lang,
-      logoFile,
-      productImages,
-    })
-    window.open(getWhatsAppUrl(text), '_blank', 'noopener,noreferrer')
-  }
-
   return (
     <div className="space-y-5">
-      {/* Explainer Callout */}
-      <div className="rounded-2xl border border-[#2563EB]/20 bg-[#EFF6FF]/75 p-4 sm:p-5">
+      <div className="rounded-2xl border border-[#10B981]/25 bg-[#ECFDF5]/80 p-4 sm:p-5">
         <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-white">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#059669] text-white">
             <ImagePlus className="h-4 w-4" />
           </div>
           <div>
-            <h4 className="text-sm font-extrabold text-[#0F172A]">{t.mediaImportantTitle}</h4>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            <h4 className="text-sm font-extrabold text-[#064E3B]">{t.mediaImportantTitle}</h4>
+            <p className="mt-1 text-xs leading-relaxed text-emerald-950/75">
               {t.mediaImportantDesc}
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#2563EB] border border-[#2563EB]/15">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-                {t.mediaWay1}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#059669] border border-[#059669]/15">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
-                {t.mediaWay2}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#DC2626] border border-[#DC2626]/15">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
-                {t.mediaWay3}
-              </span>
-            </div>
           </div>
         </div>
       </div>
@@ -184,7 +129,7 @@ export default function MediaUploadZone({
         className={`group flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed px-6 py-10 text-center transition-all ${
           isDragging
             ? 'border-[#059669] bg-[#ECFDF5]'
-            : 'border-slate-300 bg-slate-50/70 hover:border-[#2563EB] hover:bg-[#EFF6FF]/40'
+            : 'border-slate-300 bg-slate-50/70 hover:border-[#059669] hover:bg-[#ECFDF5]/40'
         }`}
       >
         <input
@@ -200,7 +145,9 @@ export default function MediaUploadZone({
         />
         <div
           className={`mb-3 flex h-14 w-14 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105 ${
-            isDragging ? 'bg-[#059669] text-white' : 'bg-white text-[#2563EB] shadow-sm border border-slate-200'
+            isDragging
+              ? 'bg-[#059669] text-white'
+              : 'border border-slate-200 bg-white text-[#059669] shadow-sm'
           }`}
         >
           <UploadCloud className="h-7 w-7" />
@@ -209,30 +156,45 @@ export default function MediaUploadZone({
         <p className="mt-1 text-xs font-medium text-slate-500">{t.dropzoneHint}</p>
       </div>
 
-      {/* Uploaded Images Grid & Summary */}
+      {/* Uploaded Images Grid */}
       {(productImages.length > 0 || logoFile) && (
         <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-              <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-[#059669] border border-[#059669]/20">
+              <span className="rounded-full border border-[#059669]/20 bg-[#ECFDF5] px-3 py-1 text-[#059669]">
                 {productImages.length} {t.uploadedCount}
-                {logoFile ? ' + Logo' : ''}
+                {logoFile ? ' + الشعار' : ''}
               </span>
               <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">
                 {t.totalSize}: {formatBytes(totalBytes)}
               </span>
             </div>
 
-            {productImages.length > 0 && (
+            <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={clearAll}
-                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-[#DC2626] hover:underline"
+                onClick={handleDownloadZip}
+                disabled={isZipping}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700 hover:bg-white disabled:opacity-60"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                {t.clearImagesBtn}
+                {isZipping ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                <span>{isZipping ? t.zippingBtn : t.downloadZipBtn}</span>
               </button>
-            )}
+              {productImages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-[#DC2626] hover:underline"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {t.clearImagesBtn}
+                </button>
+              )}
+            </div>
           </div>
 
           {productImages.length > 0 && (
@@ -252,7 +214,7 @@ export default function MediaUploadZone({
                       type="button"
                       onClick={() => removeImage(img.id)}
                       className="absolute top-2 right-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[#0F172A]/80 text-white backdrop-blur-sm transition hover:bg-[#DC2626]"
-                      aria-label="Remove image"
+                      aria-label="حذف الصورة"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -270,45 +232,6 @@ export default function MediaUploadZone({
             </div>
           )}
 
-          {/* Dedicated Action Buttons */}
-          <div className="grid gap-2.5 pt-2 sm:grid-cols-3">
-            <button
-              type="button"
-              onClick={handleDownloadZip}
-              disabled={isZipping}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#2563EB] px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1D4ED8] disabled:opacity-60"
-            >
-              {isZipping ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              <span>{isZipping ? t.zippingBtn : t.downloadZipBtn}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleOpenWhatsAppImages}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#059669] px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#047857]"
-            >
-              <MessageCircle className="h-4 w-4" />
-              <span>{t.openWaImagesBtn}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCopyCaption}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-extrabold text-slate-700 transition hover:bg-slate-50"
-            >
-              {copiedCaption ? (
-                <Check className="h-4 w-4 text-[#059669]" />
-              ) : (
-                <Copy className="h-4 w-4" />
-              )}
-              <span>{copiedCaption ? t.copiedBtn : t.copyCaptionBtn}</span>
-            </button>
-          </div>
-
           {zipDone && (
             <div className="flex items-center gap-2 rounded-xl border border-[#059669]/25 bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-bold text-[#059669]">
               <Check className="h-4 w-4 shrink-0" />
@@ -321,7 +244,7 @@ export default function MediaUploadZone({
       {/* Optional External Cloud Link */}
       <div>
         <label className="mb-1.5 flex items-center gap-2 text-sm font-bold text-[#0F172A]">
-          <Link2 className="h-4 w-4 text-[#DC2626]" />
+          <Link2 className="h-4 w-4 text-[#059669]" />
           <span>{t.mediaLinkLabel}</span>
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
             {t.optionalTag}
