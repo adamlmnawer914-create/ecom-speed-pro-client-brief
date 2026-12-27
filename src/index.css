@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@theme {
+  /* Tri-color Minimalist Explainer Palette: Red, Blue, Green */
+  --color-esp-blue: #2563eb;
+  --color-esp-blue-deep: #1d4ed8;
+  --color-esp-blue-soft: #eff6ff;
+
+  --color-esp-green: #059669;
+  --color-esp-green-bright: #10b981;
+  --color-esp-green-soft: #ecfdf5;
+
+  --color-esp-red: #dc2626;
+  --color-esp-red-bright: #ef4444;
+  --color-esp-red-soft: #fef2f2;
+
+  --color-esp-ink: #0f172a;
+  --color-esp-muted: #475569;
+  --color-esp-subtle: #64748b;
+  --color-esp-line: #e2e8f0;
+  --color-esp-surface: #ffffff;
+  --color-esp-canvas: #f6f9fc;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Cairo", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  }
+
+  html[lang="fr"] {
+    font-family: "Plus Jakarta Sans", "Cairo", system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: var(--color-esp-canvas);
+    color: var(--color-esp-ink);
+    overflow-x: hidden;
+  }
+}
+
+/* Subtle architectural explainer grid backdrop */
+.explainer-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.explainer-dots {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Refined motion-graphic dashed stroke */
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animate-dash-flow {
+  animation: dash-flow 2.4s linear infinite;
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes float-reverse {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(7px);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 5.5s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: float-reverse 6.2s ease-in-out infinite;
+}
+
+/* Luxury input styling */
+.brief-input {
+  width: 100%;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  background-color: #ffffff;
+  padding: 0.75rem 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: #0f172a;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  outline: none;
+}
+
+.brief-input::placeholder {
+  color: #94a3b8;
+}
+
+.brief-input:hover {
+  border-color: #cbd5e1;
+}
+
+.brief-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+}
+
+.brief-input.error {
+  border-color: #dc2626;
+  background-color: #fffafa;
+}
+
+.brief-input.error:focus {
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.1);
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
